@@ -1,0 +1,16 @@
+{
+  "repository": "requests",
+  "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+  "python_files_found": 19,
+  "python_files_parsed": 19,
+  "files_failed": 0,
+  "source_lines_in_parsed_files": 6394,
+  "chunks": 355,
+  "chunks_by_type": {
+    "class": 52,
+    "function": 91,
+    "method": 177,
+    "module": 35
+  },
+  "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+}

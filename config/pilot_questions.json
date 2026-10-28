@@ -1,0 +1,54 @@
+{
+  "purpose": "Exploratory checks while building retrieval; excluded from development/test evaluation.",
+  "policy": "Written before any retrieval run. Some source code, including the session example, was already inspected during the walkthrough; these are not blind evaluation questions.",
+  "questions": [
+    {
+      "query_id": "flask-pilot-01",
+      "repository": "flask",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "split": "pilot",
+      "question_type": "how_behavior_works",
+      "question": "How does Flask check whether a session cookie is too old?",
+      "source": {
+        "kind": "documentation",
+        "file_path": "docs/config.rst",
+        "section": "PERMANENT_SESSION_LIFETIME",
+        "start_line": 222,
+        "end_line": 229,
+        "url": "https://github.com/pallets/flask/blob/d086db856be187255b8ec61ef409357393020f32/docs/config.rst#L222-L229"
+      }
+    },
+    {
+      "query_id": "flask-pilot-02",
+      "repository": "flask",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "split": "pilot",
+      "question_type": "where_feature_is_implemented",
+      "question": "Where does Flask choose which registered error handler should handle an exception?",
+      "source": {
+        "kind": "documentation",
+        "file_path": "docs/errorhandling.rst",
+        "section": "Error Handlers / Handling",
+        "start_line": 154,
+        "end_line": 168,
+        "url": "https://github.com/pallets/flask/blob/d086db856be187255b8ec61ef409357393020f32/docs/errorhandling.rst#L154-L168"
+      }
+    },
+    {
+      "query_id": "flask-pilot-03",
+      "repository": "flask",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "split": "pilot",
+      "question_type": "specific_function_or_error",
+      "question": "Where is register_error_handler implemented, and how does it store a handler for an HTTP status code or exception class?",
+      "source": {
+        "kind": "documentation",
+        "file_path": "docs/errorhandling.rst",
+        "section": "Error Handlers / Registering",
+        "start_line": 97,
+        "end_line": 116,
+        "url": "https://github.com/pallets/flask/blob/d086db856be187255b8ec61ef409357393020f32/docs/errorhandling.rst#L97-L116"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "repository": "flask",
+  "commit": "d086db856be187255b8ec61ef409357393020f32",
+  "python_files_found": 24,
+  "python_files_parsed": 24,
+  "files_failed": 0,
+  "source_lines_in_parsed_files": 9507,
+  "chunks": 482,
+  "chunks_by_type": {
+    "class": 53,
+    "function": 101,
+    "method": 288,
+    "module": 40
+  },
+  "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+}

@@ -1,0 +1,18 @@
+{
+  "repository": "fastapi",
+  "commit": "79cab5bed28b24d92c185d236feb33f5783dfeb3",
+  "python_files_found": 52,
+  "python_files_parsed": 52,
+  "files_failed": 0,
+  "source_lines_in_parsed_files": 22748,
+  "chunks": 637,
+  "chunks_by_type": {
+    "async_function": 34,
+    "async_method": 40,
+    "class": 121,
+    "function": 189,
+    "method": 175,
+    "module": 78
+  },
+  "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+}

@@ -1,0 +1,18 @@
+{
+  "repository": "httpx",
+  "commit": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+  "python_files_found": 23,
+  "python_files_parsed": 23,
+  "files_failed": 0,
+  "source_lines_in_parsed_files": 8827,
+  "chunks": 570,
+  "chunks_by_type": {
+    "async_function": 2,
+    "async_method": 45,
+    "class": 87,
+    "function": 71,
+    "method": 328,
+    "module": 37
+  },
+  "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+}
