@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "repositories": [
+    {
+      "name": "flask",
+      "url": "https://github.com/pallets/flask.git",
+      "default_branch_at_acquisition": "main",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "acquired_at_utc": "2026-10-28T15:46:27+00:00",
+      "checkout_path": "data/repos/flask",
+      "source_directory": "src/flask",
+      "license": "BSD-3-Clause",
+      "license_file": "LICENSE.txt",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    }
+  ]
+}
