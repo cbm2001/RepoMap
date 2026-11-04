@@ -84,8 +84,11 @@ class RepositorySearch:
             'query_has_indexed_tokens': any(t in self.bm25.idf for t in query_tokens),
             'retrieval_ms': elapsed_ms,
             'timing_scope': 'Query tokenization, ranking, and result assembly; excludes corpus loading, indexing, and output.',
+            'bm25_implementation': 'rank_bm25.BM25Okapi',
             'rank_bm25_version': version('rank-bm25'),
             'bm25_parameters': {'k1': self.bm25.k1, 'b': self.bm25.b, 'epsilon': self.bm25.epsilon},
+            'bm25_idf_policy': 'Package default: negative IDFs replaced by epsilon times average IDF.',
+            'candidate_policy': 'Score every repository chunk, including zero-score nonmatches; break ties by chunk ID.',
             'results': results,
         }
 

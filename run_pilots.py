@@ -27,7 +27,7 @@ def main():
             print(f"{query['query_id']} | {method} | {run['retrieval_ms']:.2f} ms")
             for result in run['results'][:3]:
                 print(f"  {result['rank']}. {result['qualified_name']} ({result['file_path']}:{result['start_line']}-{result['end_line']})")
-    output = ROOT / 'data/runs/pilot_baselines.jsonl'
+    output = ROOT / 'data/runs/pilot_baselines.package_bm25.jsonl'
     output.parent.mkdir(parents=True, exist_ok=True)
     write_jsonl(output, runs)
     print(f'Saved {len(runs)} runs to {output}')

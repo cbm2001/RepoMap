@@ -21,6 +21,9 @@ class SearchTests(unittest.TestCase):
         self.assertTrue(all(c['repository'] == 'flask' and c['commit'] == self.searcher.commit for c in run['results']))
         scores = [c['score'] for c in run['results']]
         self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertEqual(run['bm25_implementation'], 'rank_bm25.BM25Okapi')
+        self.assertEqual(run['bm25_parameters'], {'k1': 1.5, 'b': 0.75, 'epsilon': 0.25})
+        self.assertEqual(run['rank_bm25_version'], '0.2.2')
 
     def test_reproducible_rankings_and_no_duplicate_results(self):
         for method in ['bm25', 'random']:

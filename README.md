@@ -1,230 +1,97 @@
-# RepoMap
+﻿# RepoMap
 
-Repository search for natural-language questions about Python codebases.
-The first milestone is reproducible source acquisition, followed by code
-extraction and random/BM25 retrieval. Semantic retrieval, hybrid fusion,
-relevance judging, and answer generation come later.
+Search Python library source code using natural-language questions and BM25 or seeded random retrieval.
 
-## Current stage: formal questions drafted; no formal retrieval yet
+## Current state
 
-- Created an independent Python 3.12.7 environment in `.venv`.
-- Installed and pinned BM25 and NumPy in `requirements.txt`.
-- Downloaded Flask, Requests, HTTPX, Click, and FastAPI at the full commits recorded in
-  `config/repositories.json` in detached HEAD mode.
-- Confirmed each license from package metadata and its license file.
-- Inspected source only; the collected libraries are not installed or executed.
-- Implemented and verified extraction and BM25/random search for all five repositories.
-- Saved baseline results for the three Flask pilot questions.
-- Revised the 50 documentation-based formal questions for newcomers (version 2),
-  preserving the original development/test split and archiving version 1.
-  No retrieval has been run on these questions. Relevance judgments and formal
-  evaluation metrics are not implemented yet.
+- Five frozen corpora: Flask, Requests, HTTPX, Click, and FastAPI.
+- 2,767 code chunks from 135 Python files and 60,406 source lines; no extraction failures.
+- Active retrieval uses `rank-bm25==0.2.2` with BM25Okapi defaults (k1=1.5, b=0.75, epsilon=0.25).
+- 50 documentation-grounded questions, with two development and eight test questions per library.
+- Active annotation subset: 40 questions, 50 candidates each, divided between Annotators 1 and 2 (1,000 items each).
+- AI draft grades and reasons exist for all 2,000 tasks. They remain provisional; numbered human-review journals are separate.
 
-Run the following PowerShell commands from the RepoMap directory. Activation
-is optional; the explicit interpreter path ensures the correct environment.
+Semantic retrieval, hybrid pooling, judgment reconciliation, and final metrics remain future work. Do not use held-out rankings or judgments for tuning. Draft coverage is not completion of human annotation.
 
-```powershell
-.\.venv\Scripts\python.exe --version
-.\.venv\Scripts\python.exe -m pip check
-```
+## Setup
 
-To recreate the environment with Python 3.12:
+Run commands in this directory using Python 3.12:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-## Frozen source data
+The environment, downloaded repositories, Python caches, local `.env` files, and history folders are ignored by Git.
 
-The repository manifest is the source of truth. The checkout is ignored by
-Git; retain the manifest to reproduce it. Do not pull new commits into the
-frozen dataset. To recreate the Flask checkout in a fresh project copy:
+## Files to keep in Git
+
+- Python scripts, tests, and `requirements.txt`.
+- `config/`: pinned repository URLs, commits and licenses, frozen questions, annotation configuration, and pooling keywords.
+- `data/chunks/`: extracted source, collection statistics, and error logs.
+- `data/runs/`: current package development results and original package pilot results.
+- `data/annotation/pools/reduced_v3/`: active tasks, assignments, calibration, and private selection provenance.
+- `data/annotation/judgments/`: saved human reviews for Annotators 1 and 2.
+- Numbered AI draft exports, canonical `llm_suggestions.jsonl`, draft summary, and source-review inputs under `data/annotation/llm_batches/source_review/`.
+
+The numbered AI exports contain only `grade` and `reason`, in the order of each numbered task file. The canonical suggestions file retains task IDs and model provenance needed to join these records correctly. See [ANNOTATION_GUIDE.md](ANNOTATION_GUIDE.md).
+
+## Frozen source acquisition and extraction
+
+`config/repositories.json` is authoritative for each checkout path, source directory, full commit, and license. Recreate all checkouts from that manifest:
 
 ```powershell
-git clone https://github.com/pallets/flask.git data/repos/flask
-git -C data/repos/flask checkout --detach d086db856be187255b8ec61ef409357393020f32
-git -C data/repos/flask rev-parse HEAD
+$manifest = Get-Content config/repositories.json -Raw | ConvertFrom-Json
+foreach ($repo in $manifest.repositories) {
+    git clone $repo.url $repo.checkout_path
+    git -C $repo.checkout_path checkout --detach $repo.commit
+}
+foreach ($repo in $manifest.repositories) {
+    .\.venv\Scripts\python.exe extract.py --repository $repo.name
+}
 ```
 
-The final command must match the manifest's commit. Index only Python files
-under `data/repos/flask/src/flask`, excluding tests, documentation, and examples.
-Recompute collection counts after extraction; the proposal's counts are not
-verified for this snapshot.
+Use these clone commands only when the checkout paths do not already exist. Keep the recorded commits fixed. The collected libraries are read as source, never installed, imported, or executed by the pipeline.
 
-## Where our data lives
+The AST extractor emits definitions once, including decorators, nested definitions, async functions, methods, full classes, and remaining module-level source ranges. Full classes and enclosing definitions intentionally overlap nested chunks. Module fragments need not be standalone executable programs. Each chunk includes its stable ID, repository, commit, path, qualified name, type, inclusive line range, and original text. Changed checkouts or mismatched commits are rejected; parse/read failures are logged and cause a nonzero exit.
 
-These are libraries that other developers use to build applications. Our
-dataset is the implementation of the libraries themselves.
-
-- Flask: `data/repos/flask/src/flask` — web application behavior, requests, and sessions.
-- Requests: `data/repos/requests/src/requests` — sending HTTP requests and managing responses.
-- HTTPX: `data/repos/httpx/httpx` — synchronous and asynchronous HTTP clients.
-- Click: `data/repos/click/src/click` — command-line commands, arguments, and options.
-- FastAPI: `data/repos/fastapi/fastapi` — API routes, parameter handling, and dependency injection.
-
-Each downloaded repository also contains documentation and tests. Those are
-not part of the retrieval corpus: the source_directory in the manifest defines
-the code we will index. Documentation and issue titles may later inform questions.
-To recreate another checkout, use its URL and full commit from the manifest
-with the same clone/checkout commands shown for Flask above.
-
-## First source walkthrough: sessions.py
-
-Open `data/repos/flask/src/flask/sessions.py`, lines 323-335:
-`SecureCookieSessionInterface.open_session`.
-
-1. Input: the Flask application configuration and an incoming request.
-2. Obtain the signing serializer. Without one, return `None`.
-3. Read the configured session cookie. Without a cookie, return an empty session.
-4. Convert the configured session lifetime into seconds (`max_age`).
-5. Pass the cookie and `max_age` to the serializer's `loads` method. Flask
-   delegates signature and age validation to this external dependency.
-6. On success, wrap the loaded data in a session object. On `BadSignature`,
-   return an empty session. This method does not itself distinguish the reasons
-   for that exception.
-
-This illustrates the future retrieval unit: a question about session lifetime
-should lead a reader to this method, its file, and these exact source lines.
-The external serializer implementation is outside this Flask-only corpus.
-This is a source walkthrough, not a measured retrieval result or relevance label.
-
-## Extracting source into chunks
-
-```powershell
-.\.venv\Scripts\python.exe extract.py --repository flask
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
-Input: the frozen checkout and repository manifest. Output:
-
-- `data/chunks/flask.jsonl`: one code chunk per JSON line.
-- `data/chunks/flask.errors.jsonl`: parse/read failures; empty on this run.
-- `data/chunks/flask.stats.json`: counts and extraction policy.
-
-The Flask run parsed all 24 Python files (9,507 source lines), producing
-482 chunks: 53 classes, 101 functions, 288 methods, and 40 module-code
-ranges. Source lines count each file once, independently of chunk overlap.
-The same extractor produced 355 chunks for Requests, 570 for HTTPX, 723 for
-Click, and 637 for FastAPI. Across all five repositories: 135 Python files,
-60,406 source lines, and 2,767 chunks, with no parse/read failures.
-These are measured snapshot counts; FastAPI's line count differs from the
-proposal. All five outputs passed source-range, unique-ID, repository/commit,
-and byte-identical repeated-run checks.
-Full classes and enclosing functions overlap their nested definitions.
-Blank-only module ranges are omitted. Remaining module ranges can contain
-partial control-flow blocks; they are source excerpts, not standalone programs.
-
-Every record includes its stable chunk ID, repository, commit, file path,
-qualified name, enclosing class, chunk type, one-based inclusive line range,
-and source text. IDs include the commit and source location, so repeated
-names such as a property's getter and setter remain distinct. Original file
-encodings are decoded and line endings are preserved in the stored text.
-
-The extractor refuses changed checkouts or commit mismatches. Files that
-cannot be parsed are logged and skipped; a run with failures exits with a
-nonzero status and reports partial extraction. Do not use a partial corpus
-without reviewing its errors. Repeated Flask runs produced identical output
-bytes; every saved chunk was checked against its source line range.
-
-## Next guided session
-
-Review the formal question wording and its documentation sources together.
-Do not inspect held-out test rankings while selecting retrieval configurations.
-
-Three documentation-based Flask pilot questions are saved in
-`config/pilot_questions.json`, before any retrieval runs. They cover how a
-behavior works, where a feature is implemented, and locating a named function.
-Each includes its documentation source at the frozen commit. They have no
-relevance labels yet. They are exploratory: the session source was already
-inspected in the walkthrough. Keep all three outside the eventual 50-question
-development/test evaluation set.
-
-## Searching the chunks
+## Search and baseline runs
 
 ```powershell
 .\.venv\Scripts\python.exe search.py --repository flask --question "How does Flask check whether a session cookie is too old?"
-.\.venv\Scripts\python.exe search.py --repository flask --question "Where is register_error_handler implemented?" --output data/runs/example.json
-.\.venv\Scripts\python.exe search.py --repository flask --question "Where is register_error_handler implemented?" --method random --seed 42
+.\.venv\Scripts\python.exe search.py --repository flask --question "How does Flask check whether a session cookie is too old?" --method random --seed 42
 .\.venv\Scripts\python.exe run_pilots.py
+.\.venv\Scripts\python.exe run_development.py
 ```
 
-BM25 indexes file paths, qualified names, and original source including comments
-and docstrings. The same tokenizer is applied to questions: keep identifier
-tokens, add snake_case/camelCase components, and lowercase. There is no stemming
-or stopword removal. `BM25Okapi` uses the package defaults: k1=1.5, b=0.75,
-epsilon=0.25. Scores rank lexical matches; they are not relevance probabilities.
+Both methods search only the selected repository and return ten unique chunks by default, with full metadata. BM25 indexes source, paths, and qualified names. Tokenization lowercases identifiers and adds snake_case/camelCase components; comments and docstrings remain, with no stemming or stopword removal. BM25 ties use chunk IDs. Random sampling is without replacement; its effective seed depends on the recorded seed, repository, and exact question. Random scores are null.
 
-The API is `RepositorySearch(repository).search(question, k=10,
-method='bm25', seed=42)`. Both methods return an envelope containing ranked
-chunks with full source and metadata. Random retrieval samples without
-replacement; its effective seed combines seed, repository, and exact question.
-Its scores are null because sampling does not compute relevance scores.
-Scores tied under BM25 are ordered by chunk ID. Unknown query terms produce
-zero scores; the CLI explicitly identifies queries with no indexed tokens.
+Search previews show the first 12 source lines by default; `--preview-lines` changes this, and `--output path.json` saves full results. Reported query latency excludes corpus loading, indexing, and output.
 
-The CLI displays the first 12 lines of each result by default. Use
-`--preview-lines` to adjust that and `--output` to save full source in JSON.
-Each query builds a repository-specific in-memory index. Reported retrieval
-latency excludes corpus loading, index construction, and printing/writing.
-The pilot runner reuses the index across its queries and saves all six runs
-(three questions, two methods) in `data/runs/pilot_baselines.jsonl`.
-Re-running overwrites that pilot output; rankings reproduce, timings vary.
+The development runner searches only the ten development questions, saving 20 runs in `data/runs/development_baselines.v2.package_bm25.jsonl`. It records versions, settings, commits, and input/code hashes. Rankings reproduce; timestamps and timing vary. The pilot runner writes six runs to `data/runs/pilot_baselines.package_bm25.jsonl`; `pilot_baselines.jsonl` preserves the original package pilot output. Pilots are outside the formal question set.
 
-The collected library source is never imported or executed during search.
-The automated tests cover identifier splitting, known-function retrieval,
-repository isolation, score ordering, repeatable rankings, random sampling,
-no-match queries, and invalid inputs. Both methods were also checked on all
-five corpora for ten unique results from the selected repository.
+## Questions and annotation
 
-## Formal question set
-
-`config/evaluation_questions.json` contains version 2 of the 50 drafted questions:
-ten per repository, each with four feature-location questions, five behavior
-questions, and one named-error question. Nine questions per repository describe
-a task or observed behavior without naming a target implementation function.
-The remaining question uses an exception name a developer could encounter.
-These are synthetic documentation-based scenarios, not real user reports.
-Each records the repository commit and
-a documentation path, section, inclusive line range, pinned GitHub link, and
-excerpt checksum. All sources are from the downloaded repositories' documentation;
-no GitHub issue titles were needed for this draft.
-
-The fixed split has two development and eight test questions per repository.
-It was selected with `random.Random(42)`, sampling two indices per repository
-in manifest order. Saved assignments are authoritative. This is a small,
-query-level split: related behaviors can appear on both sides, so it does not
-establish generalization to entirely unseen code features.
+The frozen version-2 question bank has ten questions per library: four feature-location, five behavior, and one named-error question. They are synthetic documentation-based scenarios, not collected user reports. Each has a pinned documentation source and excerpt checksum. The fixed development/test split uses seed 42; saved assignments are authoritative. Documentation grounding does not itself establish source relevance or complete answerability.
 
 ```powershell
 .\.venv\Scripts\python.exe validate_questions.py
-.\.venv\Scripts\python.exe validate_questions.py --show-questions --repository flask
+.\.venv\Scripts\python.exe annotate.py --annotator 1 --status
+.\.venv\Scripts\python.exe annotate.py --annotator 1
 ```
 
-The validator checks the frozen file checksum, 50 unique questions, split
-reproduction, type coverage, exclusion of exact pilot duplicates, repository
-commits, and all 50 documentation excerpts. It performs no retrieval and does
-not prove that each question has a fully answerable in-corpus implementation.
-Some behavior is delegated to external dependencies; later relevance review
-must identify the library's own implementation or delegation and note missing
-external evidence.
+Use `2` for the other reviewer. The interface shows progress and remaining items. After checking the code, `a` accepts the draft, `0`-`4` overrides it, `u` flags uncertainty, `s` skips, and `q` stops. Existing human reviews resume by task ID.
 
-The checksum in `config/evaluation_questions.sha256` records active version 2.
-The original draft and its checksum are preserved as
-`config/evaluation_questions.v1.json` and
-`config/evaluation_questions.v1.sha256`. Version 2 changes the wording and
-reclassifies five questions from named-function lookup to behavior; it preserves
-all IDs, repository commits, source evidence, and split assignments. Neither
-version has been used for formal retrieval. The change follows user feedback
-about newcomer realism, without inspecting formal search results.
-Wording remains a draft for human review; explicitly version and record any
-changes before formal runs rather than silently changing this file. Questions
-were written before running retrieval on them; previous pilot experiments are
-documented separately and are not a blind evaluation.
+The reduced subset preserves previously judged pairs and top-ten candidates from random, earlier homework BM25, and current package BM25. Compact selection provenance is retained in the active pool's `private/` directory; superseded full pools and implementation backups have been removed. This directory separation hides method/rank information from ordinary review commands but is not access control.
 
-There are no relevance labels, gold chunk IDs, or measured identifier-overlap
-categories yet. `identifier_overlap` is null until relevant source units are
-identified. Documentation grounding is not a substitute for source-based labels.
-Later, pool all four retrieval methods for common relevance judgments. Use only
-development questions for configuration choices and reserve test rankings for
-the final frozen experiment. Do not interpret BM25-only results as final metrics.
+AI drafts were generated in chat from AST-derived synopses with targeted source checks, rather than exhaustive line-by-line reading of every chunk. The source inputs and explicit decisions are retained for reproducibility. `export_ai_drafts.py` can regenerate draft exports from those decisions; it does not independently re-grade them. Do not describe numbered assignments as two independent human judgments, or count unjudged candidates as grade zero. New semantic/hybrid candidates may require additional review before formal comparison.
+
+## Verification
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe validate_questions.py
+```
+
+Tests cover extraction ranges and determinism, tokenization and retrieval, repository isolation, development-only search, annotation identity and resume behavior, and suggestion validation. Final nDCG@10, MRR@10, and Recall@10 comparisons wait for a shared relevance pool across the proposed retrieval methods.
