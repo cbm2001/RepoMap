@@ -108,3 +108,9 @@ reconciliation and final metric computation remain separate steps.
 - `export_ai_drafts.py`: regenerates the numbered grade/reason exports from the recorded source-review decisions.
 
 The optional API/batch tool was removed because the present drafts were generated in chat. These scripts support review and reproducibility; the saved data records the annotation work. AI drafts remain distinct from human confirmations.
+
+## Guided sample audit
+
+Twenty user grades are saved separately under `data/annotation/audit/sample_v1/`, with four items per library and ten from each original numbered assignment. The same user supplied all twenty grades; these are not two independent reviewers. `comparisons.jsonl` pairs the audit grades with the unchanged AI drafts, and `summary.json` records counts and limitations.
+
+This was a guided spot-check using selected code excerpts or summaries and links to full chunks. Full-chunk inspection was not established for every item. AI grades were hidden until the user responded. The sample deliberately covers draft-grade categories and uncertainty; its agreement counts must not be generalized to all 2,000 drafts. User corrections remain in the audit journals and have not silently overwritten original drafts or full-assignment journals.
