@@ -153,7 +153,7 @@ def print_table(title, summary):
             print(f'{group:<26}{method:<8}{entry["questions"]:>4}  {cells}  {entry["retrieval_ms"]:.1f}')
 
 
-def plot(summary_all, path, threshold):
+def plot(summary_all, path, threshold, split_label=''):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -176,7 +176,7 @@ def plot(summary_all, path, threshold):
     ax.set_xlabel('Metric', fontsize=13)
     ax.set_ylim(0, 1.0)
     ax.tick_params(axis='y', labelsize=12)
-    ax.set_title(f'Random vs BM25 baselines ({n} questions, 95% bootstrap CI)\n'
+    ax.set_title(f'Random vs BM25 baselines ({n} {split_label}questions, 95% bootstrap CI)\n'
                  f'Recall/MRR count grade >= {threshold} as relevant', fontsize=13)
     ax.legend(fontsize=12)
     ax.grid(axis='y', alpha=0.3)
@@ -189,15 +189,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', default=str(DEFAULT_RUNS))
     parser.add_argument('--threshold', type=int, default=2, help='Minimum grade counted relevant for MRR and Recall.')
-    parser.add_argument('--output', default=str(ROOT / 'data/runs/baseline_metrics.json'))
-    parser.add_argument('--figure', default=str(ROOT / 'data/runs/baseline_metrics.png'))
+    parser.add_argument('--split', choices=['all', 'development', 'test'], default='all',
+                        help='Score only the questions of one split (default: all 40).')
+    parser.add_argument('--output')
+    parser.add_argument('--figure')
     args = parser.parse_args()
+    suffix = '' if args.split == 'all' else f'_{args.split}'
+    args.output = args.output or str(ROOT / f'data/runs/baseline_metrics{suffix}.json')
+    args.figure = args.figure or str(ROOT / f'data/runs/baseline_metrics{suffix}.png')
     runs = read_jsonl(__import__('pathlib').Path(args.runs))
     questions = load_questions()
+    if args.split != 'all':
+        in_split = {q['query_id'] for q in questions if q['split'] == args.split}
+        runs = [r for r in runs if r['query_id'] in in_split]
+        if not runs:
+            raise ValueError(f'No runs for the {args.split} split.')
     rows, sources = evaluate(runs, questions, load_grades(), load_pools(), args.threshold,
                             load_overlap_tags())
     result = {
-        'runs_file': args.runs, 'k': K, 'relevance_threshold': args.threshold,
+        'runs_file': args.runs, 'split': args.split, 'k': K, 'relevance_threshold': args.threshold,
         'ndcg_gain': '2^grade - 1', 'runs_scored': len(rows),
         'retrieved_item_grade_sources': dict(sources),
         'note': 'Recall is limited to the judged pool; metrics undefined for a question (no relevant '
@@ -216,7 +226,7 @@ def main():
                        ('By repository', 'by_repository'), ('By question type', 'by_question_type'),
                        ('By identifier overlap', 'by_identifier_overlap')]:
         print_table(title, result[key])
-    plot(result['overall'], args.figure, args.threshold)
+    plot(result['overall'], args.figure, args.threshold, '' if args.split == 'all' else f'{args.split} ')
     print(f'\nSaved {args.output} and {args.figure}')
 
 

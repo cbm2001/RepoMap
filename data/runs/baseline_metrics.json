@@ -1,5 +1,6 @@
 {
   "runs_file": "/Users/yuganshi/repos/RepoMap/data/runs/baselines.all40.package_bm25.jsonl",
+  "split": "all",
   "k": 10,
   "relevance_threshold": 2,
   "ndcg_gain": "2^grade - 1",
