@@ -13,11 +13,11 @@ Retrieval settings and judgment journals were not changed.
   check totals are saved in `demo_checks.json` by `../review_demo.py`.
 - Qualitative retrieval review: five saved development questions that include
   Annotator 1's recent reviews. Every pooled pair for these five questions has a
-  grade, but many are still AI drafts. The current 98 missing labels belong to
+  grade, but many are AI-generated labels. The current 98 missing labels belong to
   other questions. This review does not substitute for that missing annotation.
 - `development_cases.json` records all top-ten results from all four methods for
   these five questions, including stable IDs, paths, ranges, grades, and sources
-  of grades. Interpret a reported draft grade as provisional.
+  of grades. AI-generated grades are fixed for evaluation but have not all been human-validated.
 - Source inspection used the frozen checkout/chunks, rather than inferring
   correctness from the saved labels alone. Observations below were made by the
   assistant; they were not inserted into human review journals.
@@ -26,7 +26,7 @@ Retrieval settings and judgment journals were not changed.
 
 Question: where does a dictionary returned from an endpoint become a response?
 
-- BM25: the helper `make_response` ranks first (draft grade 3), while the direct
+- BM25: the helper `make_response` ranks first (AI-generated grade 3), while the direct
   `Flask.make_response` implementation ranks fifth (human-review grade 4).
 - Semantic: a `ConfigAttribute.__get__` overload ranks first (human-review 0).
   `Flask.make_response` falls to eighth.
@@ -42,10 +42,10 @@ Question: where does a dictionary returned from an endpoint become a response?
 
 Question: how are redirects followed and intermediate responses remembered?
 
-- BM25: `SessionRedirectMixin.resolve_redirects` is fourth (draft 4), and
-  `Session.send` eighth (draft 4).
+- BM25: `SessionRedirectMixin.resolve_redirects` is fourth (AI 4), and
+  `Session.send` eighth (AI 4).
 - Semantic: `Response.next` ranks first (human-review 0). `Session` ranks fifth
-  (draft 4) and `Session.send` eighth.
+  (AI 4) and `Session.send` eighth.
 - Hybrid: `Session` ranks third and `Session.send` fourth (both draft 4).
 - Source evidence: `src/requests/sessions.py:186–307` contains the redirect loop,
   history maintenance, request rebuilding, and subsequent sends.
@@ -60,11 +60,11 @@ Question: how are redirects followed and intermediate responses remembered?
 
 Question: where are callbacks for logging outgoing requests and responses called?
 
-- BM25's first result is `Auth` (draft 0); none of its top ten has grade 3 or 4.
+- BM25's first result is `Auth` (AI 0); none of its top ten has grade 3 or 4.
 - Semantic's first result is `BaseTransport.handle_request` (human-review 0).
-  Broad `Client` and `AsyncClient` classes appear at ranks eight and nine (draft 3).
+  Broad `Client` and `AsyncClient` classes appear at ranks eight and nine (AI 3).
 - Hybrid also puts the abstract transport method first; its top ten contains no
-  grade-3/4 result under the current provisional labels.
+  grade-3/4 result under the current fixed labels.
 - Source evidence: the abstract transport method ends in `NotImplementedError`.
   Actual hook calls are in `httpx/_client.py`, in
   `Client._send_handling_redirects:964–999` and
@@ -83,7 +83,7 @@ Question: how does a `BadParameter` error include the option or argument name?
 - BM25 puts `BadParameter` first (human-audit grade 4).
 - Semantic puts `BadOptionUsage.__init__` first (human-review 1) and retrieves no
   grade-3/4 item in its top ten under current labels.
-- Hybrid puts `BadOptionUsage` first (draft 1); the direct `BadParameter` class
+- Hybrid puts `BadOptionUsage` first (AI 1); the direct `BadParameter` class
   falls to ninth (human-audit 4).
 - Source evidence: `src/click/exceptions.py:114–156`; `format_message` selects
   `param_hint` or `self.param.get_error_hint(self.ctx)`, joins the hints, and
@@ -97,9 +97,9 @@ Question: how does a `BadParameter` error include the option or argument name?
 
 Question: how is the schema built and rebuilding avoided on repeated calls?
 
-- BM25 and hybrid put `FastAPI.openapi` first (draft grade 4).
+- BM25 and hybrid put `FastAPI.openapi` first (AI-generated grade 4).
 - Semantic puts a module fragment first (human-review 0), `FastAPI` second
-  (draft 4), and the direct method fifth (draft 4).
+  (AI 4), and the direct method fifth (AI 4).
 - Source evidence: `fastapi/applications.py:1085–1118`; reuse
   `self.openapi_schema` unless absent or the router's routes version changed.
   Otherwise call `get_openapi`, save the schema/version, then return the schema.
@@ -107,7 +107,7 @@ Question: how is the schema built and rebuilding avoided on repeated calls?
   `model_rebuild()` on three model classes; it is not application schema caching.
 - Failure mechanism: shared schema/rebuilding vocabulary points to the wrong
   abstraction. The lexical and fused methods provide a successful direct answer
-  in this case. The draft grade is consistent with inspected source, but that
+  in this case. The AI-generated grade is consistent with inspected source, but that
   assistant inspection is not an independent human judgment.
 
 ## Demo checks and problems
@@ -165,7 +165,7 @@ Browser verification covered both method selections and expanding the full sourc
 
 1. Complete Annotator 2's 98 new reviews, reconsolidate, and verify coverage.
    Then rescore all four saved rankings against the same expanded pool. This
-   removes missing grades, but does not make remaining AI drafts human labels.
+   removes missing grades, but does not make remaining AI-generated labels human labels.
 2. In the report, retain mixed success/failure examples and grade provenance.
    Do not generalize from these five deliberately selected development cases.
 3. Treat the interface as a cited-source browsing demo with an experimental

@@ -6,10 +6,29 @@ import unittest
 from unittest.mock import patch
 
 from annotation_support import context_hash
-from evaluate import consolidated_judgments
+from evaluate import consolidated_judgments, validate_label_freeze
 
 
 class ConsolidationTests(unittest.TestCase):
+    def test_fixed_labels_reject_grade_changes_and_snapshot_tampering(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'config').mkdir()
+            record = dict(task_id='t', query_id='q', chunk_id='c', commit='sha',
+                          grade=2, grade_source='ai_generated', reason='Supporting call.')
+            snapshot = root / 'labels.jsonl'
+            snapshot.write_text(json.dumps(record) + '\n')
+            policy = dict(snapshot='labels.jsonl', pairs=1,
+                          sha256=hashlib.sha256(snapshot.read_bytes().replace(b'\r\n', b'\n')).hexdigest())
+            (root / 'config/label_policy.json').write_text(json.dumps(policy))
+            with patch('evaluate.ROOT', root):
+                validate_label_freeze([record, dict(record, query_id='new', chunk_id='new')])
+                with self.assertRaisesRegex(ValueError, 'frozen label changed'):
+                    validate_label_freeze([dict(record, grade=3)])
+                snapshot.write_text(json.dumps(dict(record, grade=3)) + '\n')
+                with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                    validate_label_freeze([record])
+
     def test_latest_audit_revision_overrides_draft_and_preserves_source(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

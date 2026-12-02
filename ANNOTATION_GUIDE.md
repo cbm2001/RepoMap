@@ -1,4 +1,25 @@
-# Review the AI draft annotations
+# Fixed labels and annotation provenance
+
+## Current label policy (2026-12-02)
+
+The original 2,000 labels are fixed as `original_v1` in
+`data/annotation/labels/original_v1.jsonl`, with a checksum in
+`config/label_policy.json`. All 20 guided-audit decisions are incorporated,
+including eight corrections to the original AI grades. No further corrections
+were inferred for unaudited pairs. The frozen version contains 1,969
+`ai_generated`, 11 `human_review`, and 20 `human_audit` labels. Fixed describes
+version stability, not complete human validation. Keep AI provenance explicit.
+
+The 217 added pairs are separate: Annotator 1 completed 119; Annotator 2 has 98
+remaining in this checkout. They are not covered by the original label freeze.
+Evaluation rejects silent changes to frozen labels. Any deliberate future
+correction requires a new documented version preserving the old snapshot.
+
+The following sections document the original AI-assisted workflow. Historical
+`ai_drafts` filenames and records remain unchanged for reproducibility; current
+consolidated exports use `ai_generated`, not `ai_draft`.
+
+## Original review workflow
 
 The active assignment has 40 questions: 20 for Annotator 1 and 20 for Annotator 2,
 with exactly 50 code chunks per question (1,000 items each). Four questions per

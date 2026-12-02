@@ -1,7 +1,7 @@
 {
   "runs": 160,
   "grade_sources": {
-    "ai_draft": 1969,
+    "ai_generated": 1969,
     "human_review": 130,
     "human_audit": 20,
     "unjudged": 98

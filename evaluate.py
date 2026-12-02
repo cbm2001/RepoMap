@@ -1,7 +1,8 @@
 """Score ranked runs with nDCG@10, MRR@10 and Recall@10 against the pooled relevance grades.
 
-Grades come from the saved AI draft grades, overridden by any human journal entry for
-the same (question, chunk). A retrieved chunk without a grade is an error: unjudged
+Grades come from saved AI-generated labels, overridden by applicable human journals.
+The original label version is frozen and checked against its recorded checksum.
+Human entries are joined by (question, chunk). A retrieved chunk without a grade is an error: unjudged
 chunks are never counted as grade zero. Recall is limited to the judged pool.
 """
 
@@ -43,6 +44,26 @@ def active_pool():
     return ROOT / settings['pool_directory']
 
 
+def validate_label_freeze(records):
+    """Reject silent changes to versioned original labels; new pool items stay live."""
+    policy_path = ROOT / 'config/label_policy.json'
+    if not policy_path.exists():
+        return
+    policy = json.loads(policy_path.read_text(encoding='utf-8'))
+    path = ROOT / policy['snapshot']
+    if hashlib.sha256(path.read_bytes().replace(b'\r\n', b'\n')).hexdigest() != policy['sha256']:
+        raise ValueError('Frozen label checksum mismatch. Create an explicit new label version.')
+    frozen = read_jsonl(path)
+    fields = ('task_id', 'query_id', 'chunk_id', 'commit', 'grade', 'grade_source', 'reason')
+    by_key = {(r['query_id'], r['chunk_id']): r for r in frozen}
+    if len(by_key) != len(frozen) or len(frozen) != policy['pairs']:
+        raise ValueError('Frozen label count or identity mismatch.')
+    for record in records:
+        previous = by_key.get((record['query_id'], record['chunk_id']))
+        if previous is not None and any(record[field] != previous[field] for field in fields):
+            raise ValueError('A frozen label changed. Preserve v1 and create an explicit new label version.')
+
+
 def consolidated_judgments(pool=None):
     """Validate identities, preserve latest reviewer entries, then apply guided-audit overrides."""
     pool = pool or active_pool()
@@ -55,7 +76,7 @@ def consolidated_judgments(pool=None):
         if key in tasks:
             validate_suggestion(record, tasks[key])
             if record['suggested_grade'] is not None:
-                result[key] = {'grade': record['suggested_grade'], 'grade_source': 'ai_draft',
+                result[key] = {'grade': record['suggested_grade'], 'grade_source': 'ai_generated',
                                'reason': record['reason'], 'origin_record': record}
     journals = sorted((ROOT / 'data/annotation/judgments').glob('*.jsonl'))
     audit_journals = sorted((ROOT / 'data/annotation/audit').glob('*/annotator_*.judgments.jsonl'))
@@ -90,13 +111,15 @@ def consolidated_judgments(pool=None):
                 raise ValueError(f'Conflicting human grades need reconciliation: {key}.')
             newest = max(records, key=lambda r: r['created_at_utc'])
             previous = result.get(key)
-            if (previous and previous['grade_source'] != 'ai_draft'
+            if (previous and previous['grade_source'] != 'ai_generated'
                     and previous['origin_record']['created_at_utc'] > newest['created_at_utc']):
                 continue
             result[key] = {'grade': newest['grade'], 'grade_source': stage,
                            'reason': newest.get('reason', ''), 'origin_record': newest}
-    return [dict(tasks[key], **result.get(key, {'grade': None, 'grade_source': 'unjudged', 'reason': ''}))
-            for key in sorted(tasks)]
+    records = [dict(tasks[key], **result.get(key, {'grade': None, 'grade_source': 'unjudged', 'reason': ''}))
+               for key in sorted(tasks)]
+    validate_label_freeze(records)
+    return records
 
 
 def load_grades(pool=None):
@@ -301,7 +324,7 @@ def main():
         'runs_file': args.runs, 'split': args.split, 'k': K, 'relevance_threshold': args.threshold,
         'pool_directory': str(args.pool or active_pool()),
         'label_sources': dict(Counter(r['grade_source'] for r in judgments)),
-        'evaluation_status': 'Preliminary; AI drafts and guided human reviews have distinct provenance.',
+        'evaluation_status': 'Fixed AI-generated labels with human corrections; not fully human-validated ground truth.',
         'ndcg_gain': '2^grade - 1', 'runs_scored': len(rows),
         'retrieved_item_grade_sources': dict(sources),
         'note': 'Recall is limited to the judged pool; metrics undefined for a question (no relevant '

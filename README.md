@@ -96,7 +96,7 @@ unjudged. The coverage report lists missing grades before a complete comparison 
 
 Judgment consolidation validates question/source identity and grades, takes the latest entry
 per reviewer, rejects conflicting human grades, and applies the separate guided-audit overrides
-after the ordinary journals. AI drafts and human audit/review provenance are retained. Original
+after the ordinary journals. AI-generated labels and human audit/review provenance are retained. Original
 historical baseline result files precede this consolidation change. Write new metric outputs:
 
 ```powershell
@@ -109,14 +109,20 @@ can change those denominators, so every method must be rescored against the same
 
 ## Current state
 
+The original 2,000 labels are fixed as `original_v1` under
+`config/label_policy.json`. All 20 guided-audit decisions are included (eight
+correct the AI grades). Current exports call the machine-origin labels
+`ai_generated`; fixed labels are not a claim of full human validation.
+Historical suggestion files retain their original names and provenance.
+
 - Five frozen corpora: Flask, Requests, HTTPX, Click, and FastAPI.
 - 2,767 code chunks from 135 Python files and 60,406 source lines; no extraction failures.
 - Lexical retrieval uses `rank-bm25==0.2.2` with BM25Okapi defaults (k1=1.5, b=0.75, epsilon=0.25).
 - 50 documentation-grounded questions, with two development and eight test questions per library.
 - Original annotation subset: 40 questions, 50 candidates each, divided between Annotators 1 and 2 (1,000 items each). The expanded shared pool adds 217 pairs, giving 2,217 total (50-62 per question).
-- Original AI draft grades cover 2,000 pairs. Current consolidation contains 1,969 AI drafts, 130 human reviews (including Annotator 1's 119 new pairs), 20 guided-audit decisions, and 98 unjudged pairs assigned to Annotator 2.
+- Original AI-generated labels cover 2,000 pairs. Current consolidation contains 1,969 AI-generated labels, 130 human reviews (including Annotator 1's 119 new pairs), 20 guided-audit decisions, and 98 unjudged pairs assigned to Annotator 2.
 
-Semantic retrieval, rank fusion, pool expansion, judgment consolidation, and the local cited-evidence demo are implemented. Complete the expanded-pool review before reporting the final four-method comparison. Do not use held-out rankings or judgments for tuning. Draft coverage is not completion of human annotation.
+Semantic retrieval, rank fusion, pool expansion, judgment consolidation, and the local cited-evidence demo are implemented. Complete the expanded-pool review before reporting the final four-method comparison. Do not use held-out rankings or judgments for tuning. AI label coverage is not completion of human annotation.
 
 Source-backed writing notes and selected development examples are in
 [reports/data_and_methods_notes.md](reports/data_and_methods_notes.md) and
@@ -205,7 +211,7 @@ Use `2` for the other reviewer. The interface shows progress and remaining items
 
 The reduced subset preserves previously judged pairs and top-ten candidates from random, earlier homework BM25, and current package BM25. Compact selection provenance is retained in the active pool's `private/` directory; superseded full pools and implementation backups have been removed. This directory separation hides method/rank information from ordinary review commands but is not access control.
 
-AI drafts were generated in chat from AST-derived synopses with targeted source checks, rather than exhaustive line-by-line reading of every chunk. The source inputs and explicit decisions are retained for reproducibility. `export_ai_drafts.py` can regenerate draft exports from those decisions; it does not independently re-grade them. Do not describe numbered assignments as two independent human judgments, or count unjudged candidates as grade zero. New semantic/hybrid candidates may require additional review before formal comparison.
+AI-generated labels were generated in chat from AST-derived synopses with targeted source checks, rather than exhaustive line-by-line reading of every chunk. The source inputs and explicit decisions are retained for reproducibility. `export_ai_drafts.py` can regenerate draft exports from those decisions; it does not independently re-grade them. Do not describe numbered assignments as two independent human judgments, or count unjudged candidates as grade zero. New semantic/hybrid candidates may require additional review before formal comparison.
 
 ## Verification
 

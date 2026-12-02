@@ -93,7 +93,7 @@ def main():
         print(f'{len(done)}/{len(tasks)} chunks graded; {len(tasks) - len(done)} still need a grade in this selection.')
 
     show_progress()
-    print(f'LLM draft grades available for {len(suggestions)}/{len(tasks)} chunks.')
+    print(f'Generated labels available for {len(suggestions)}/{len(tasks)} chunks.')
     if args.status:
         return
     print(RUBRIC)
@@ -117,16 +117,16 @@ def main():
             print(f'{number:5}: {line}')
         suggestion = suggestions.get(task['task_id'])
         if suggestion is not None:
-            print(f"\nLLM suggested grade: {suggestion['suggested_grade']} | model: {suggestion['model']}")
+            print(f"\nGenerated label grade: {suggestion['suggested_grade']} | model: {suggestion['model']}")
             print('Reason: ' + suggestion['reason'])
             print('Suggested evidence lines: ' + ', '.join(str(n) for n in suggestion['evidence_lines']))
             if suggestion['uncertain']:
-                print('Extra review flagged: inspect the full code, then accept/change the draft or use u.')
+                print('Extra review flagged: inspect the full code, then accept/change the generated label or use u.')
             if suggestion.get('source_review_scope'):
-                print('Draft source review: ' + suggestion['source_review_scope'])
+                print('Label source review: ' + suggestion['source_review_scope'])
         while True:
             try:
-                answer = input('\nGrade 0-4 / a accept LLM / u uncertain / s skip / q save and stop: ').strip().lower()
+                answer = input('\nGrade 0-4 / a accept generated label / u uncertain / s skip / q save and stop: ').strip().lower()
             except (EOFError, KeyboardInterrupt):
                 print('\nStopped; previously entered judgments are saved.')
                 return
@@ -140,7 +140,7 @@ def main():
             accepted_llm = answer == 'a'
             if accepted_llm:
                 if suggestion is None or suggestion['suggested_grade'] is None:
-                    print('No definite LLM suggestion is available. Enter your own grade or u.')
+                    print('No definite generated label is available. Enter your own grade or u.')
                     continue
                 answer = str(suggestion['suggested_grade'])
             if answer not in ['0', '1', '2', '3', '4', 'u']:

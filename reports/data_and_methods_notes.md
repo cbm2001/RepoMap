@@ -1,5 +1,10 @@
 # Data and methods: evidence for the team's report
 
+Label-policy update, 2026-12-02: the original 2,000 labels are fixed as
+`original_v1`, including all recorded human audit corrections. Current machine
+labels are named `ai_generated`. See `label_freeze_review.md` and
+`../config/label_policy.json`; AI provenance remains explicit.
+
 AI-assisted working notes checked against the repository on 2026-12-01, starting
 at commit `d458701`. This is an outline for the team's own writing, not a finished
 submission. Preserve the annotation provenance and limitations when adapting it.
@@ -99,18 +104,18 @@ submission. Preserve the annotation provenance and limitations when adapting it.
 - Rubric: 0 irrelevant; 1 related topic without answer/support; 2 supporting code;
   3 partial direct answer; 4 main implementation/evidence. Judge the whole chunk,
   including relevant methods inside full class chunks.
-- Original 2,000 grades were AI drafts produced in chat using AST synopses and
+- Original 2,000 grades were AI-generated labels produced in chat using AST synopses and
   targeted source inspection. This was not exhaustive reading of all full chunks.
   Numbered assignments are not evidence of two independent human judgments.
-- Current consolidation: **1,969 AI drafts, 130 human reviews, 20 human audit
+- Current consolidation: **1,969 AI-generated labels, 130 human reviews, 20 human audit
   decisions, and 98 unjudged pairs**. Human reviews include 119 new pairs completed
   by Annotator 1 and 11 earlier overrides. The 20-item guided audit is a spot check,
   not an independent agreement study or representative accuracy estimate.
 - Remaining expanded assignment: Annotator 2, 98 pairs. Completing these removes
-  missing grades but still leaves most original pool labels as AI drafts.
+  missing grades but still leaves most original pool labels as AI-generated labels.
 - Implementation validates question/chunk identity and source commit, applies
   latest applicable human decisions, and rejects conflicting human grades.
-  Preserve draft provenance and original journals rather than overwriting them.
+  Preserve AI provenance and original journals rather than overwriting them.
 - Evidence: `ANNOTATION_GUIDE.md`, `evaluate.py`, original suggestions and human
   journals, `data/annotation/consolidated.expanded_v4.jsonl`, pool summary.
 
@@ -150,8 +155,8 @@ submission. Preserve the annotation provenance and limitations when adapting it.
 ## Remaining writing decisions for the team
 
 - Write final data/methods text in your own words using these artifact pointers.
-- Decide how much additional human auditing the remaining AI drafts need and
-  disclose the resulting coverage. Do not infer human completion from draft files.
+- Keep original labels fixed under `config/label_policy.json`; disclose their AI
+  provenance and limited human audit coverage. Do not infer complete human validation.
 - After Annotator 2 merges reviews, reconsolidate, check coverage, then score every
   method against `expanded_v4` using the same relevance threshold and split.
 - Keep development observations separate from held-out final results; distinguish
