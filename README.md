@@ -114,9 +114,24 @@ can change those denominators, so every method must be rescored against the same
 - Lexical retrieval uses `rank-bm25==0.2.2` with BM25Okapi defaults (k1=1.5, b=0.75, epsilon=0.25).
 - 50 documentation-grounded questions, with two development and eight test questions per library.
 - Original annotation subset: 40 questions, 50 candidates each, divided between Annotators 1 and 2 (1,000 items each). The expanded shared pool adds 217 pairs, giving 2,217 total (50-62 per question).
-- Original AI draft grades cover 2,000 pairs. Consolidation applies 11 earlier human overrides and 20 guided-audit decisions, leaving 1,969 AI draft grades. The 217 new pairs await review.
+- Original AI draft grades cover 2,000 pairs. Current consolidation contains 1,969 AI drafts, 130 human reviews (including Annotator 1's 119 new pairs), 20 guided-audit decisions, and 98 unjudged pairs assigned to Annotator 2.
 
 Semantic retrieval, rank fusion, pool expansion, judgment consolidation, and the local cited-evidence demo are implemented. Complete the expanded-pool review before reporting the final four-method comparison. Do not use held-out rankings or judgments for tuning. Draft coverage is not completion of human annotation.
+
+Source-backed writing notes and selected development examples are in
+[reports/data_and_methods_notes.md](reports/data_and_methods_notes.md) and
+[reports/development_error_analysis.md](reports/development_error_analysis.md).
+These are AI-assisted working materials for the team's own writing, not final results.
+
+With `serve.py` running locally, reproduce the pilot-only integration checks:
+
+```powershell
+.\.venv-semantic\Scripts\python.exe review_demo.py
+```
+
+This requires the frozen Flask checkout to validate source lines, and saves
+`reports/demo_checks.json`. It checks citation integrity separately from explanation
+quality; it does not grade or change annotation files or run held-out questions.
 
 ## Setup
 
