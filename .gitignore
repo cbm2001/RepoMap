@@ -1,7 +1,9 @@
 .venv/
+.venv-semantic/
 __pycache__/
 .pytest_cache/
 data/repos/
+data/embeddings/
 
 # Local configuration and regenerated working files
 .env

@@ -1,5 +1,6 @@
 import contextlib
 import io
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -7,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import annotate
-from annotation_support import context_hash, validate_suggestion
+from annotation_support import context_hash, read_frozen_json, validate_suggestion
 
 
 class AnnotationSuggestionTests(unittest.TestCase):
@@ -22,6 +23,30 @@ class AnnotationSuggestionTests(unittest.TestCase):
     def suggestion(self):
         return {**self.item, 'chunk_id': self.task['chunk_id'], 'origin': 'llm', 'status': 'suggested',
                 'context_sha256': context_hash(self.task), 'model': 'fixture-model'}
+
+    def test_frozen_question_checksum_accepts_git_newlines_but_rejects_edits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'questions.json'
+            checksum = Path(folder) / 'questions.sha256'
+            original = b'{\r\n  "questions": []\r\n}\r\n'
+            checksum.write_text(hashlib.sha256(original).hexdigest())
+            path.write_bytes(original.replace(b'\r\n', b'\n'))
+            self.assertEqual(read_frozen_json(path, checksum), {'questions': []})
+            path.write_bytes(original.replace(b'[]', b'[1]'))
+            with self.assertRaises(ValueError):
+                read_frozen_json(path, checksum)
+
+    def test_wrong_numbered_assignment_is_rejected_before_review(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tasks = root / 'annotator_2.new.tasks.jsonl'
+            tasks.write_text(json.dumps(self.task) + '\n')
+            (root / 'assignments.jsonl').write_text(json.dumps({'query_id': 'q', 'annotator': '2'}) + '\n')
+            args = ['annotate.py', '--annotator', '1', '--tasks', str(tasks), '--status']
+            with patch('sys.argv', args), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    annotate.main()
+            self.assertEqual(error.exception.code, 2)
 
     def test_context_identity_and_evidence_validation(self):
         record = self.suggestion()

@@ -1,4 +1,4 @@
-﻿# Review the AI draft annotations
+# Review the AI draft annotations
 
 The active assignment has 40 questions: 20 for Annotator 1 and 20 for Annotator 2,
 with exactly 50 code chunks per question (1,000 items each). Four questions per
@@ -114,3 +114,16 @@ The optional API/batch tool was removed because the present drafts were generate
 Twenty user grades are saved separately under `data/annotation/audit/sample_v1/`, with four items per library and ten from each original numbered assignment. The same user supplied all twenty grades; these are not two independent reviewers. `comparisons.jsonl` pairs the audit grades with the unchanged AI drafts, and `summary.json` records counts and limitations.
 
 This was a guided spot-check using selected code excerpts or summaries and links to full chunks. Full-chunk inspection was not established for every item. AI grades were hidden until the user responded. The sample deliberately covers draft-grade categories and uncertainty; its agreement counts must not be generalized to all 2,000 drafts. User corrections remain in the audit journals and have not silently overwritten original drafts or full-assignment journals.
+
+## Expanded shared pool
+
+The four-method run adds 217 new question/chunk pairs in `data/annotation/pools/expanded_v4/`. The complete pool has 2,217 pairs. Original task IDs and the initial 2,000 pairs are preserved. Numbered ownership follows the original question assignments.
+
+Review only the new pairs using the commands below. The tool displays current position and remaining items and resumes saved reviews.
+
+```powershell
+.\.venv\Scripts\python.exe annotate.py --annotator 1 --tasks data/annotation/pools/expanded_v4/annotator_1.new.tasks.jsonl --journal data/annotation/judgments/annotator_1.expanded_v4.jsonl
+.\.venv\Scripts\python.exe annotate.py --annotator 2 --tasks data/annotation/pools/expanded_v4/annotator_2.new.tasks.jsonl --journal data/annotation/judgments/annotator_2.expanded_v4.jsonl
+```
+
+Annotator 1 has 119 new pairs and Annotator 2 has 98. These pairs currently have no draft grade. New reviews are appended to the separate numbered expanded_v4 journals. Evaluation with `--pool data/annotation/pools/expanded_v4` consolidates those journals with the original AI drafts and guided-audit overrides. Its coverage mode reports remaining missing grades. Complete the shared pool before calculating a full four-method comparison.

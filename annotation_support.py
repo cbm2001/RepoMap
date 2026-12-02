@@ -4,6 +4,17 @@ import hashlib
 import json
 
 
+def read_frozen_json(path, checksum_path):
+    """Accept Git's LF/CRLF checkout conversion while rejecting content changes."""
+    expected = checksum_path.read_text(encoding='utf-8').split()[0]
+    raw = path.read_bytes()
+    lf = raw.replace(b'\r\n', b'\n')
+    spellings = (raw, lf, lf.replace(b'\n', b'\r\n'))
+    if not any(hashlib.sha256(value).hexdigest() == expected for value in spellings):
+        raise ValueError('Question file differs from its recorded checksum. Review and version content changes.')
+    return json.loads(raw.decode('utf-8'))
+
+
 def annotator_id(value):
     value = str(value).strip()
     aliases = {'1': '1', 'annotator 1': '1', 'annotator_1': '1', 'cheryl': '1',

@@ -59,8 +59,13 @@ class RepositorySearch:
             raise ValueError('Question must not be blank.')
         if k < 1:
             raise ValueError('Result count must be positive.')
-        if method not in ('bm25', 'random'):
-            raise ValueError('Method must be bm25 or random.')
+        if method not in ('bm25', 'random', 'semantic', 'hybrid'):
+            raise ValueError('Unknown retrieval method.')
+        if method in ('semantic', 'hybrid'):
+            from semantic import SemanticIndex
+            if not hasattr(self, 'semantic_index'):
+                self.semantic_index = SemanticIndex(self)
+            return self.semantic_index.search(question, min(k, len(self.chunks)), method)
         start = perf_counter()
         query_tokens = tokenize(question)
         limit = min(k, len(self.chunks))
@@ -97,7 +102,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', required=True)
     parser.add_argument('--question', required=True)
-    parser.add_argument('--method', choices=['bm25', 'random'], default='bm25')
+    parser.add_argument('--method', choices=['bm25', 'random', 'semantic', 'hybrid'], default='bm25')
     parser.add_argument('--k', type=int, default=10)
     parser.add_argument('--seed', type=int, default=42)
     parser.add_argument('--preview-lines', type=int, default=12)

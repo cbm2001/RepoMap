@@ -76,6 +76,12 @@ def main():
     tasks = [t for t in all_tasks if not args.query_id or t['query_id'] == args.query_id]
     if not tasks:
         parser.error('No tasks match the requested question.')
+    assignments_path = args.tasks.parent / 'assignments.jsonl'
+    if assignments_path.exists() and not args.calibration and args.tasks.name != 'calibration.jsonl':
+        assignments = {r['query_id']: annotator_id(r['annotator']) for r in (
+            json.loads(line) for line in assignments_path.read_text(encoding='utf-8').splitlines())}
+        if any(assignments.get(task['query_id']) != args.annotator for task in tasks):
+            parser.error('These tasks belong to another assignment. Use your matching numbered task file.')
     name = ''.join(c if c.isalnum() or c in '-_' else '_' for c in args.annotator.lower())
     default_stage = 'calibration' if args.tasks.name == 'calibration.jsonl' else 'full'
     journal = args.journal or ROOT / f'data/annotation/judgments/annotator_{name}.{default_stage}.jsonl'

@@ -8,14 +8,12 @@ import random
 import subprocess
 
 from extract import ROOT
+from annotation_support import read_frozen_json
 
 
 def validate():
     path = ROOT / 'config/evaluation_questions.json'
-    checksum = (ROOT / 'config/evaluation_questions.sha256').read_text().split()[0]
-    if hashlib.sha256(path.read_bytes()).hexdigest() != checksum:
-        raise ValueError('Question file differs from its recorded checksum. Review and explicitly version changes before using it.')
-    data = json.loads(path.read_text(encoding='utf-8'))
+    data = read_frozen_json(path, ROOT / 'config/evaluation_questions.sha256')
     if data['dataset_version'] != '2.0':
         raise ValueError('Expected the newcomer-oriented version 2 question set.')
     manifest = json.loads((ROOT / 'config/repositories.json').read_text(encoding='utf-8'))

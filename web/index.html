@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoMap · Find your way through code</title>
+<style>
+:root{color-scheme:light;--ink:#172236;--muted:#58677c;--line:#dce3ed;--blue:#245ad1;--paper:#f5f7fb}*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}main{max-width:1120px;margin:auto;padding:48px 24px}header{display:flex;justify-content:space-between;gap:24px;align-items:center;margin-bottom:34px}.brand{font-size:20px;font-weight:750;letter-spacing:-.5px}.tag{color:var(--muted);font-size:14px}h1{font-size:clamp(30px,5vw,48px);line-height:1.12;letter-spacing:-1.6px;margin:16px 0}p{color:var(--muted)}form,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:24px}form{box-shadow:0 8px 30px #17223608}label{display:block;font-size:14px;font-weight:650;margin-bottom:7px}select,textarea,button{font:inherit}select,textarea{width:100%;border:1px solid #c7d1df;border-radius:8px;padding:10px;background:white;color:var(--ink)}textarea{resize:vertical;min-height:98px}.row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:20px}.actions{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px}.check{font-weight:400;display:flex;gap:9px;align-items:center;margin:0}button{background:var(--blue);color:white;border:0;padding:11px 24px;border-radius:9px;font-weight:650;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a{color:var(--blue);text-underline-offset:3px}#status{min-height:30px;margin:20px 0;color:var(--muted)}.error{color:#a32432!important}.card{margin-bottom:16px}.result-head{display:flex;justify-content:space-between;align-items:start;gap:16px}.name{font-weight:700;word-break:break-word}.meta{font-size:14px;color:var(--muted)}pre{background:#101c30;color:#e3ebf8;border-radius:9px;padding:16px;overflow:auto;max-height:500px;font:14px/1.7 Consolas,monospace}summary{cursor:pointer;color:var(--blue);margin-top:12px}.badge{font-size:13px;background:#eef3ff;border-radius:20px;padding:4px 10px;white-space:nowrap}#explanation{border-left:4px solid var(--blue)}#explanation h2{font-size:20px;margin:0 0 10px}.small{font-size:14px}footer{margin-top:40px;font-size:14px;color:var(--muted)}@media(max-width:600px){main{padding:24px 16px}.row{grid-template-columns:1fr}.actions{align-items:start;flex-direction:column}.result-head{flex-direction:column}header{align-items:start}.tag{max-width:150px;text-align:right}}
+</style>
+<main>
+<header><div class="brand">RepoMap <span style="color:#245ad1">/</span></div><div class="tag">Five Python libraries.<br>Traceable source evidence.</div></header>
+<h1>Find your way through code.</h1>
+<p>Ask about a library’s behavior and explore the implementation behind it.</p>
+<form id="search">
+<div class="row"><div><label for="repository">Library</label><select id="repository"><option>flask</option><option>requests</option><option>httpx</option><option>click</option><option>fastapi</option></select></div><div><label for="method">Search method</label><select id="method"><option value="bm25">BM25 · keyword matching</option><option value="semantic">Semantic · embedding similarity</option><option value="hybrid">Hybrid · combined rankings</option><option value="random">Random · comparison baseline</option></select></div></div>
+<label for="question">Your question</label><textarea id="question" required placeholder="How does Flask check whether a session cookie is too old?"></textarea>
+<div class="actions"><label class="check"><input type="checkbox" id="explain"> Generate a draft explanation from the retrieved evidence</label><button id="submit">Search code</button></div>
+</form>
+<div id="status" role="status" aria-live="polite"></div>
+<section id="explanation" class="card" hidden></section><section id="results" aria-label="Retrieved source code"></section>
+<footer>Source links point to the pinned repository commit. Inspect the cited code when deciding whether a result answers your question.</footer>
+</main>
+<script>
+const form=document.querySelector('#search'),status=document.querySelector('#status'),results=document.querySelector('#results'),explanation=document.querySelector('#explanation'),button=document.querySelector('#submit');
+function element(tag,text,className){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();button.disabled=true;status.className='';status.textContent='Searching the library. The first semantic search may take longer while the model and index load.';results.replaceChildren();explanation.hidden=true;explanation.replaceChildren();
+ try{
+  const response=await fetch('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({repository:document.querySelector('#repository').value,method:document.querySelector('#method').value,question:document.querySelector('#question').value,explain:document.querySelector('#explain').checked,k:10})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Search failed.');
+  status.textContent=`${data.run.results.length} results · ${data.run.method} · ${data.run.retrieval_ms.toFixed(1)} ms retrieval · commit ${data.run.commit.slice(0,7)}`;
+  if(data.explanation){explanation.hidden=false;explanation.append(element('h2','Draft explanation'),element('p',data.explanation.text));for(const number of data.explanation.source_numbers){const source=data.evidence.find(item=>item.number===number),reference=element('a',`View source [${number}] `);reference.href=source.url;reference.target='_blank';reference.rel='noopener noreferrer';explanation.append(reference)}explanation.append(element('p','Based on excerpts from the results below. Check the sources for accuracy and completeness.','small'));}
+  for(let i=0;i<data.run.results.length;i++){
+   const result=data.run.results[i],source=data.evidence[i],card=element('article',undefined,'card'),head=element('div',undefined,'result-head');
+   head.append(element('div',`${result.rank}. ${result.qualified_name}`,'name'),element('span',result.score===null?'Random sample':`Score ${result.score.toFixed(4)}`,'badge'));card.append(head);
+   const link=element('a',`${result.file_path} · lines ${source.start_line}–${source.end_line} [${source.number}]`,'meta');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);
+   const preview=source.excerpt.split('\n').map((line,index)=>`${String(source.start_line+index).padStart(5)}  ${line}`).join('\n');card.append(element('pre',preview));
+   const details=element('details');details.append(element('summary',`Full chunk · lines ${result.start_line}–${result.end_line}`),element('pre',result.source));card.append(details);results.append(card);
+  }
+ }catch(error){status.textContent=error.message;status.className='error'}finally{button.disabled=false}
+});
+</script>
+</html>

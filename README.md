@@ -1,17 +1,122 @@
-﻿# RepoMap
+# RepoMap
 
-Search Python library source code using natural-language questions and BM25 or seeded random retrieval.
+Search Python library source code using natural-language questions and BM25, seeded random, semantic, or hybrid retrieval.
+
+## Collaborator quick start: annotate the new pairs
+
+Clone or pull this repository, open a terminal in `RepoMap`, and use Python 3.10 or newer.
+The new tasks include their full source code. Annotation needs no pip packages, model downloads,
+or library checkouts. Annotator 1 has 119 new pairs and Annotator 2 has 98.
+
+For Annotator 2, run the commands below. Replace **every** `2` in the commands with `1` for the other assignment.
+
+```text
+python -X utf8 check_setup.py --annotator 2
+python -X utf8 annotate.py --annotator 2 --tasks data/annotation/pools/expanded_v4/annotator_2.new.tasks.jsonl --journal data/annotation/judgments/annotator_2.expanded_v4.jsonl --status
+python -X utf8 annotate.py --annotator 2 --tasks data/annotation/pools/expanded_v4/annotator_2.new.tasks.jsonl --journal data/annotation/judgments/annotator_2.expanded_v4.jsonl
+```
+
+Enter 0-4 for a grade, add an optional reason, use `u` for uncertainty, `s` to skip, and `q` to stop.
+Repeat the last command to resume. The display includes your position and remaining count.
+Each reviewer writes to their own numbered `expanded_v4` journal. Evaluation discovers those
+journals automatically and joins reviews by stable task ID. Keep the original draft and audit files.
+
+Pull before beginning a session. Commit and push your own numbered journal when you finish.
+A separate branch and pull request can be used if both reviewers are working at once.
+The default annotation command without `--tasks` opens the original assignment, so use the
+explicit commands above for these new pairs.
+
+The handoff was tested in an isolated copy with LF line endings and a fresh Python environment.
+Both numbered annotation workflows passed start/save/quit/resume checks before installing any
+project packages. Installing `requirements.txt` then passed all 33 tests, BM25/random search,
+and evaluation coverage checks. The optional semantic model stack was exercised in the local
+semantic environment; its large downloads were not repeated in the isolated baseline environment.
+
+## Semantic search and local demo
+
+The optional semantic environment uses Python 3.10 and the versions in `requirements-semantic.txt`.
+Create a fresh environment with Python 3.10 and install that file. Use the commands below for a standalone installation.
+The baseline `.venv` continues to support BM25, random retrieval, and annotation.
+
+```powershell
+py -3.10 -m venv .venv-semantic
+.\.venv-semantic\Scripts\python.exe -m pip install -r requirements-semantic.txt
+.\.venv-semantic\Scripts\python.exe search.py --repository flask --method semantic --question "How does Flask check whether a session cookie is too old?"
+.\.venv-semantic\Scripts\python.exe search.py --repository flask --method hybrid --question "How does Flask check whether a session cookie is too old?"
+.\.venv-semantic\Scripts\python.exe serve.py
+```
+
+On macOS/Linux, use `python3.10 -m venv .venv-semantic` and
+`.venv-semantic/bin/python` in place of the Windows interpreter path above.
+The first semantic search downloads the pinned public encoder if it is absent from the Hugging Face
+cache, then builds local embeddings. The optional explanation downloads a separate pinned model.
+Internet access and disk space for PyTorch and model weights are needed for this optional setup.
+The application runs on CPU. Existing extracted corpora are sufficient for search and scoring.
+
+Open `http://127.0.0.1:8765` after the server starts. The demo provides all four search methods,
+full retrieved chunks, evidence excerpts, and GitHub links pinned to the corpus commits.
+The optional explanation checkbox runs `google/flan-t5-base` locally on the highest-ranked implementation
+excerpt. The local model can produce generic or incomplete explanations. Its output is an experimental draft to check against the cited evidence. Retrieval metrics
+evaluate the code ranking separately from this explanation.
+
+`config/retrieval.json` pins `sentence-transformers/msmarco-MiniLM-L12-cos-v5` to a full model
+revision. This is a practical pretrained semantic-search baseline, trained on natural-language
+passages. We chose it from the locally cached models before running semantic evaluation.
+The model's 384-token context uses up to 64 metadata tokens plus source windows of 256 tokens
+with a 224-token stride. Every source token is covered. A chunk's semantic score is its maximum
+cosine similarity across windows. This avoids truncating long classes to their opening text,
+but larger chunks have more windows that could match. The original AST chunks and IDs stay the
+retrieval/evaluation units. Hybrid retrieval uses equal-weight reciprocal rank fusion over
+the top 50 BM25 and semantic chunks, with constant 60. These settings were fixed without test tuning.
+
+Embeddings are cached under ignored `data/embeddings/`, keyed by corpus content, model revision,
+implementation, and package versions. A fresh clone recomputes them. Query latency includes
+question encoding and ranking, and excludes model loading and code embedding. Saved historical
+BM25/random latency comes from its original execution, so cross-environment timing is descriptive.
+
+Saved runs and the expanded pool are included in the handoff. Reproduction commands below create
+new snapshots and refuse existing output paths. In a fresh clone, use unique output paths rather
+than overwriting the committed runs. For example, add `--output data/runs/four_methods.local.jsonl`
+to `run_retrieval.py`, and give `expand_pool.py` a new `--output` directory.
+
+The original commands used to create the saved snapshots are shown below:
+
+```powershell
+.\.venv-semantic\Scripts\python.exe run_retrieval.py --split development
+.\.venv-semantic\Scripts\python.exe run_retrieval.py --split all
+.\.venv-semantic\Scripts\python.exe expand_pool.py --runs data/runs/four_methods.all.jsonl
+.\.venv-semantic\Scripts\python.exe evaluate.py --runs data/runs/four_methods.all.jsonl --pool data/annotation/pools/expanded_v4 --coverage --output data/runs/four_methods.coverage.json --export-judgments data/annotation/consolidated.expanded_v4.jsonl
+```
+
+The versioned expanded pool preserves the original 50 candidates per question and adds all
+new top-ten pairs from the four methods. Assignment ownership and stable IDs are preserved.
+`annotator_1.new.tasks.jsonl` and `annotator_2.new.tasks.jsonl` contain only the added review tasks: 119 and 98 respectively. The original annotation settings retain the original assignment files; use explicit task paths to review the additions.
+Use `annotate.py --tasks <that-file> --annotator 1` (or 2) to grade them. Unknown pairs stay
+unjudged. The coverage report lists missing grades before a complete comparison is attempted.
+
+Judgment consolidation validates question/source identity and grades, takes the latest entry
+per reviewer, rejects conflicting human grades, and applies the separate guided-audit overrides
+after the ordinary journals. AI drafts and human audit/review provenance are retained. Original
+historical baseline result files precede this consolidation change. Write new metric outputs:
+
+```powershell
+.\.venv-semantic\Scripts\python.exe evaluate.py --runs data/runs/four_methods.all.jsonl --pool data/annotation/pools/expanded_v4 --split test --output data/runs/four_methods.test.metrics.json --figure data/runs/four_methods.test.metrics.png
+```
+
+Scoring refuses unjudged retrieved or pooled chunks. Complete new judgments before running the
+final command. Recall and ideal nDCG rankings are computed against the shared pool. Expansion
+can change those denominators, so every method must be rescored against the same pool.
 
 ## Current state
 
 - Five frozen corpora: Flask, Requests, HTTPX, Click, and FastAPI.
 - 2,767 code chunks from 135 Python files and 60,406 source lines; no extraction failures.
-- Active retrieval uses `rank-bm25==0.2.2` with BM25Okapi defaults (k1=1.5, b=0.75, epsilon=0.25).
+- Lexical retrieval uses `rank-bm25==0.2.2` with BM25Okapi defaults (k1=1.5, b=0.75, epsilon=0.25).
 - 50 documentation-grounded questions, with two development and eight test questions per library.
-- Active annotation subset: 40 questions, 50 candidates each, divided between Annotators 1 and 2 (1,000 items each).
-- AI draft grades and reasons exist for all 2,000 tasks. They remain provisional; numbered human-review journals are separate.
+- Original annotation subset: 40 questions, 50 candidates each, divided between Annotators 1 and 2 (1,000 items each). The expanded shared pool adds 217 pairs, giving 2,217 total (50-62 per question).
+- Original AI draft grades cover 2,000 pairs. Consolidation applies 11 earlier human overrides and 20 guided-audit decisions, leaving 1,969 AI draft grades. The 217 new pairs await review.
 
-Semantic retrieval, hybrid pooling, judgment reconciliation, and final metrics remain future work. Do not use held-out rankings or judgments for tuning. Draft coverage is not completion of human annotation.
+Semantic retrieval, rank fusion, pool expansion, judgment consolidation, and the local cited-evidence demo are implemented. Complete the expanded-pool review before reporting the final four-method comparison. Do not use held-out rankings or judgments for tuning. Draft coverage is not completion of human annotation.
 
 ## Setup
 

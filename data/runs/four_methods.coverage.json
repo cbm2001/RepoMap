@@ -1,0 +1,173 @@
+{
+  "runs": 160,
+  "grade_sources": {
+    "ai_draft": 1969,
+    "human_review": 130,
+    "human_audit": 20,
+    "unjudged": 98
+  },
+  "runs_with_unjudged_results": [
+    {
+      "query_id": "flask-02",
+      "method": "semantic",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "flask-02",
+      "method": "hybrid",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "flask-04",
+      "method": "semantic",
+      "unjudged_top10": 8
+    },
+    {
+      "query_id": "flask-04",
+      "method": "hybrid",
+      "unjudged_top10": 2
+    },
+    {
+      "query_id": "flask-06",
+      "method": "semantic",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "flask-06",
+      "method": "hybrid",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "flask-10",
+      "method": "semantic",
+      "unjudged_top10": 7
+    },
+    {
+      "query_id": "requests-02",
+      "method": "semantic",
+      "unjudged_top10": 2
+    },
+    {
+      "query_id": "requests-04",
+      "method": "semantic",
+      "unjudged_top10": 4
+    },
+    {
+      "query_id": "requests-04",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "requests-06",
+      "method": "semantic",
+      "unjudged_top10": 5
+    },
+    {
+      "query_id": "requests-08",
+      "method": "semantic",
+      "unjudged_top10": 6
+    },
+    {
+      "query_id": "requests-08",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "httpx-02",
+      "method": "semantic",
+      "unjudged_top10": 5
+    },
+    {
+      "query_id": "httpx-02",
+      "method": "hybrid",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "httpx-04",
+      "method": "semantic",
+      "unjudged_top10": 8
+    },
+    {
+      "query_id": "httpx-04",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "httpx-06",
+      "method": "semantic",
+      "unjudged_top10": 8
+    },
+    {
+      "query_id": "httpx-06",
+      "method": "hybrid",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "httpx-08",
+      "method": "semantic",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "click-02",
+      "method": "semantic",
+      "unjudged_top10": 4
+    },
+    {
+      "query_id": "click-02",
+      "method": "hybrid",
+      "unjudged_top10": 2
+    },
+    {
+      "query_id": "click-04",
+      "method": "semantic",
+      "unjudged_top10": 6
+    },
+    {
+      "query_id": "click-04",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "click-06",
+      "method": "semantic",
+      "unjudged_top10": 4
+    },
+    {
+      "query_id": "click-06",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "click-08",
+      "method": "semantic",
+      "unjudged_top10": 4
+    },
+    {
+      "query_id": "click-08",
+      "method": "hybrid",
+      "unjudged_top10": 2
+    },
+    {
+      "query_id": "fastapi-04",
+      "method": "semantic",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "fastapi-06",
+      "method": "semantic",
+      "unjudged_top10": 3
+    },
+    {
+      "query_id": "fastapi-06",
+      "method": "hybrid",
+      "unjudged_top10": 1
+    },
+    {
+      "query_id": "fastapi-10",
+      "method": "semantic",
+      "unjudged_top10": 5
+    }
+  ],
+  "unjudged_pairs": 98,
+  "ready_for_complete_comparison": false
+}

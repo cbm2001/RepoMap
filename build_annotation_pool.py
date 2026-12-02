@@ -106,7 +106,7 @@ def main():
         parser.error('Output already exists. Use a new pool version; never overwrite annotation tasks.')
     questions = validate()
     expert_config = json.loads(args.expert_file.read_text(encoding='utf-8'))
-    if expert_config['question_file_sha256'] != digest(ROOT / 'config/evaluation_questions.json'):
+    if expert_config['question_file_sha256'] != (ROOT / 'config/evaluation_questions.sha256').read_text().split()[0]:
         raise ValueError('Expert configuration belongs to a different question version.')
     experts = expert_config['queries']
     known_ids = {q['query_id'] for q in questions}
