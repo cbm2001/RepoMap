@@ -13,3 +13,21 @@ history/
 data/annotation/review_batches/chat_*.json
 data/annotation/review_batches/next_request_*.json
 data/annotation/review_batches/source_review/starter_*.jsonl
+
+# Local reports, presentations, recordings, and build products
+/output/
+/reports/
+/tmp/
+/report.md
+/course-materials/
+/slides/
+/presentations/
+/recordings/
+*.ppt
+*.pptx
+*.key
+*.docx
+*.pdf
+*.mov
+*.mp4
+*.zip

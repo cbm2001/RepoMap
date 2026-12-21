@@ -1,81 +1,52 @@
 # RepoMap
 
-RepoMap finds the Python code behind a natural-language question. Choose Flask, Requests, HTTPX, Click, or FastAPI and inspect ranked functions, methods, classes, and module snippets. Each result links to the exact source lines at the indexed Git commit.
+Ask a question about Flask, Requests, HTTPX, Click, or FastAPI and jump to the Python code that answers it. RepoMap searches a local snapshot of each library and links every result to its file and lines on GitHub.
 
-## Install and run locally
+![RepoMap search form with FastAPI selected and a question about schema caching](docs/images/search.png)
 
-Use Git and Python 3.10 for the full application. The five extracted corpora are included. You can search them without installing the indexed libraries. Run these commands from a terminal:
+## Run locally
 
-```sh
-git clone https://github.com/cbm2001/RepoMap.git
-cd RepoMap
-```
+Install Git and Python 3.10. Clone the repository using its GitHub **Code** button, then open a terminal in the cloned RepoMap directory.
 
-On Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
-py -3.10 -m venv .venv-semantic
-.\.venv-semantic\Scripts\python.exe -m pip install -r requirements-semantic.txt
-.\.venv-semantic\Scripts\python.exe serve.py
+py -3.10 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m repomap
 ```
 
-On macOS or Linux:
+**macOS or Linux**
 
 ```sh
-python3.10 -m venv .venv-semantic
-source .venv-semantic/bin/activate
-python -m pip install -r requirements-semantic.txt
-python serve.py
+python3.10 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m repomap
 ```
 
-Open [RepoMap locally](http://127.0.0.1:8765). Select **FastAPI** and **BM25**, then ask *How does FastAPI build the API schema shown in its documentation and avoid rebuilding it on every call?* Open the first result, `FastAPI.openapi`, to inspect the schema cache logic. Stop the server with Ctrl+C.
+Open [localhost:8765](http://127.0.0.1:8765). To choose another port, add `--port 8767` to the launch command. Stop the server with Ctrl+C.
 
-## Search methods and requirements
+## Try a search
 
-| Method | How it ranks code | Dependencies |
-|---|---|---|
-| BM25 | Matches query words, full identifiers and their components | rank-bm25, NumPy |
-| Random | Samples distinct chunks with a reproducible seed | Same baseline environment |
-| Semantic | Ranks each chunk by its best matching source window | Sentence Transformers, Transformers, PyTorch |
-| Hybrid | Combines the BM25 and semantic rankings using reciprocal rank fusion | Full environment |
+Choose **FastAPI** and **BM25**, then ask *How does FastAPI build the API schema shown in its documentation and avoid rebuilding it on every call?* The first match opens the implementation of `FastAPI.openapi`. Expand the full chunk to read the method, or follow its source link to the pinned revision.
 
-The full dependency versions are pinned in [requirements-semantic.txt](requirements-semantic.txt). Search runs on CPU. The first semantic or hybrid query downloads the pinned encoder and builds a local embedding cache. The optional explanation feature downloads a separate FLAN-T5 model. Check generated explanations against the cited source. Matplotlib is used to plot evaluation results.
+![First FastAPI search result showing the source path, line numbers and code excerpt](docs/images/result.png)
 
-For a smaller BM25/random environment, use Python 3.12 and [requirements.txt](requirements.txt). After activating your chosen environment, you can also search from the terminal:
+| Search method | When to use it |
+|---|---|
+| BM25 | Match words and identifiers such as function or exception names. |
+| Semantic | Find code with wording similar in meaning to the question. |
+| Hybrid | Combine lexical and semantic rankings. |
+| Random | Sample chunks from the selected library. |
 
-```sh
-python search.py --repository flask --method bm25 --question "Where does a dictionary returned by a view become a response?" --k 3
-```
+The source index ships with the project. BM25 uses rank-bm25 and NumPy. Semantic and hybrid search run on CPU using Sentence Transformers, Transformers, and PyTorch. Their first use downloads the pinned encoder and builds a local embedding cache. The optional explanation checkbox downloads a separate FLAN-T5 model and generates a draft from a retrieved excerpt. The source link lets you check its answer.
 
-## How the pieces fit together
+## Project layout
 
-```mermaid
-flowchart LR
-  A[Pinned Python source] --> B[AST chunks with file and line ranges]
-  B --> C[BM25 index]
-  B --> D[Semantic windows]
-  C --> E[Hybrid rank fusion]
-  D --> E
-  C --> F[Ranked source links]
-  D --> F
-  E --> F
-```
+- `repomap/` contains the Python server and retrieval code.
+- `web/` contains the search interface.
+- `config/` records library revisions and retrieval settings.
+- `data/chunks/` holds the searchable source. Upstream licenses and notices are in [data/licenses](data/licenses).
 
-[extract.py](extract.py) builds the searchable chunks from the revisions in [the repository manifest](config/repositories.json). [search.py](search.py) and [semantic.py](semantic.py) implement retrieval. [serve.py](serve.py) serves the local interface and search API. Use `GET /api/config` for available methods and repositories and `POST /api/search` with a JSON object containing `repository`, `question`, `method`, and an optional `k` from 1 to 10.
-
-## Dataset utilities
-
-Run maintenance commands from the repository root using Python modules. For example, use `python -m tools.validate_questions` with the frozen source checkouts, or `python -m tools.run_retrieval --help` for ranking export options. Annotation and scoring remain available through `annotate.py` and `evaluate.py`.
-
-## Evaluate and develop
-
-The benchmark contains 40 evaluated questions and 2,217 graded question–chunk pairs. It uses AI-generated judgments with recorded human reviews and audit corrections. See the [annotation guide](ANNOTATION_GUIDE.md) for the rubric and provenance. To score the saved rankings on the 30 test questions, write to a fresh output path:
-
-```sh
-python evaluate.py --runs data/runs/four_methods.all.jsonl --pool data/annotation/pools/expanded_v4 --split test --output data/runs/local.test.metrics.json
-python -m unittest discover -s tests
-```
-
-![Four retrieval methods compared on test nDCG, MRR and pooled recall at ten results](data/runs/four_methods.test.metrics.png)
-
-The source snapshots retain their upstream licenses, listed per library in the manifest. Repository checkouts and regenerated model caches stay local.
+The local API exposes `GET /api/config` and `POST /api/search`. A search accepts a repository, question, method, and result count from 1 to 10.
