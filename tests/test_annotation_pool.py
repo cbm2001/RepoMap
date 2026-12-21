@@ -1,6 +1,6 @@
 import unittest
 
-from build_annotation_pool import pool_query
+from tools.build_annotation_pool import pool_query
 
 
 class FakeSearch:

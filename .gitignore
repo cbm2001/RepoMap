@@ -10,6 +10,6 @@ data/embeddings/
 .env.*
 !.env.example
 history/
-data/annotation/llm_batches/chat_*.json
-data/annotation/llm_batches/next_request_*.json
-data/annotation/llm_batches/source_review/starter_*.jsonl
+data/annotation/review_batches/chat_*.json
+data/annotation/review_batches/next_request_*.json
+data/annotation/review_batches/source_review/starter_*.jsonl

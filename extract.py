@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parent
 DEFINITIONS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
 
 
+def file_hash(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def read_source(path):
     """Respect Python encoding declarations and preserve original line endings."""
     raw = path.read_bytes()

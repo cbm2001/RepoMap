@@ -191,9 +191,9 @@ Figures: `data/runs/four_methods.test.metrics.png` (also `.development`, `.all`)
 
 Observations you can explain in your own words:
 
-- **Overall quality:** Hybrid's nDCG@10 is about 0.55 and Recall@10 about 0.44, so a relevant chunk usually appears in the top 10 but many relevant chunks are missed. Decide whether that is satisfactory for onboarding use and justify it.
-- **Versus baselines:** all three real methods are far above Random (about 0.05), so the pool and metrics behave sensibly. Hybrid's lead over BM25 is clear-ish on test nDCG (intervals barely touch); Hybrid vs Semantic and Semantic vs BM25 overlap in CI, so those differences are not established with n = 30.
-- **Different winners by metric:** Semantic has the best MRR@10 (0.800 vs 0.751), meaning its top hit is most often right; Hybrid has better recall and nDCG, meaning it fills the top 10 with more relevant items.
+- **Overall quality:** Hybrid's nDCG@10 is about 0.55 and pool-limited Recall@10 about 0.44. These measure ranking quality and coverage of judged relevant chunks; they do not directly measure how often a query has at least one relevant result. Decide whether the observed rankings are satisfactory for onboarding use, using inspected examples as well as aggregate metrics.
+- **Versus baselines:** all three retrieval methods score above Random on this test set. Hybrid's mean test nDCG is higher than BM25's, but the per-method confidence intervals overlap. No paired significance test was performed; interval overlap alone does not establish whether a difference is statistically significant.
+- **Different winners by metric:** Semantic has the best MRR@10 (0.800 vs 0.751), indicating that its first result graded at least 2 appears earlier on average by reciprocal rank. This does not establish the highest rank-1 accuracy. Hybrid has the highest nDCG and pool-limited recall, indicating better graded ranking quality and coverage of judged relevant chunks.
 - **Split instability:** on development (n = 10), Semantic (0.323) is below BM25 (0.427); on test it is above (0.461 vs 0.396). Development is tiny; the lesson is that conclusions depend on the question set.
 - **Identifier overlap:** BM25 depends on shared identifiers (dev: high 0.657 vs low 0.274; test: 0.439 vs 0.352). Semantic does not drop on low-overlap questions (test 0.452 vs 0.469). Hybrid is steady across both. Caution: the tag split is small.
 - **Error patterns** (from `reports/development_error_analysis.md`; five selected cases, not a sample):

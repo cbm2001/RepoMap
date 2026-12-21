@@ -1,14 +1,13 @@
 """Run random and BM25 baselines on development questions only."""
 
 from datetime import datetime, timezone
-import hashlib
 import json
 import platform
 from importlib.metadata import version
 
-from extract import ROOT, write_jsonl
-from search import RepositorySearch
-from validate_questions import validate
+from extract import ROOT, file_hash, write_jsonl
+from search import baseline_rankings
+from tools.validate_questions import validate
 
 
 def retrieve_development(questions):
@@ -16,25 +15,7 @@ def retrieve_development(questions):
     development = [q for q in questions if q['split'] == 'development']
     if not development:
         raise ValueError('No development questions found.')
-    searchers = {}
-    runs = []
-    for query in development:
-        repository = query['repository']
-        if repository not in searchers:
-            searchers[repository] = RepositorySearch(repository)
-        searcher = searchers[repository]
-        if query['commit'] != searcher.commit:
-            raise ValueError('Question and corpus commits differ.')
-        for method in ['bm25', 'random']:
-            run = searcher.search(query['question'], k=10, method=method, seed=42)
-            run['query_id'] = query['query_id']
-            run['split'] = 'development'
-            runs.append(run)
-    return runs
-
-
-def file_hash(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    return baseline_rankings(development)
 
 
 def main():
@@ -49,7 +30,7 @@ def main():
         'questions': file_hash(dataset_path),
         'repository_manifest': file_hash(ROOT / 'config/repositories.json'),
         'search_implementation': file_hash(ROOT / 'search.py'),
-        'runner_implementation': file_hash(ROOT / 'run_development.py'),
+        'runner_implementation': file_hash(ROOT / 'tools/run_development.py'),
     }
     created_at = datetime.now(timezone.utc).isoformat()
     for run in runs:

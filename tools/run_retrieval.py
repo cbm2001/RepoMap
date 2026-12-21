@@ -6,8 +6,7 @@ import json
 from pathlib import Path
 
 from evaluate import load_questions, read_jsonl, DEFAULT_RUNS, POOL
-from extract import ROOT, write_jsonl
-from run_development import file_hash
+from extract import ROOT, file_hash, write_jsonl
 from search import RepositorySearch
 from semantic import CONFIG
 
@@ -29,7 +28,7 @@ def main():
         raise ValueError('Expected exactly two saved baseline runs per selected question.')
     hashes = {name: file_hash(ROOT / name) for name in [
         'config/evaluation_questions.json', 'config/repositories.json',
-        'config/retrieval.json', 'search.py', 'semantic.py', 'run_retrieval.py']}
+        'config/retrieval.json', 'search.py', 'semantic.py', 'tools/run_retrieval.py']}
     runs = list(baselines)
     searchers = {}
     for number, query in enumerate(questions, 1):

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "repositories": [
+    {
+      "name": "flask",
+      "url": "https://github.com/pallets/flask.git",
+      "default_branch_at_acquisition": "main",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "acquired_at_utc": "2026-10-28T15:46:27+00:00",
+      "checkout_path": "data/repos/flask",
+      "source_directory": "src/flask",
+      "license": "BSD-3-Clause",
+      "license_file": "LICENSE.txt",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    },
+    {
+      "name": "requests",
+      "url": "https://github.com/psf/requests.git",
+      "default_branch_at_acquisition": "main",
+      "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "acquired_on": "2026-10-28",
+      "checkout_path": "data/repos/requests",
+      "source_directory": "src/requests",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "notice_file": "NOTICE",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    },
+    {
+      "name": "httpx",
+      "url": "https://github.com/encode/httpx.git",
+      "default_branch_at_acquisition": "master",
+      "commit": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+      "acquired_on": "2026-10-28",
+      "checkout_path": "data/repos/httpx",
+      "source_directory": "httpx",
+      "license": "BSD-3-Clause",
+      "license_file": "LICENSE.md",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    },
+    {
+      "name": "click",
+      "url": "https://github.com/pallets/click.git",
+      "default_branch_at_acquisition": "main",
+      "commit": "2247b35ea1c47c727d7a06e51fa280e12a863ff6",
+      "acquired_on": "2026-10-28",
+      "checkout_path": "data/repos/click",
+      "source_directory": "src/click",
+      "license": "BSD-3-Clause",
+      "license_file": "LICENSE.txt",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    },
+    {
+      "name": "fastapi",
+      "url": "https://github.com/fastapi/fastapi.git",
+      "default_branch_at_acquisition": "master",
+      "commit": "79cab5bed28b24d92c185d236feb33f5783dfeb3",
+      "acquired_on": "2026-10-28",
+      "checkout_path": "data/repos/fastapi",
+      "source_directory": "fastapi",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "include": "Python files under source_directory only",
+      "exclude": ["tests", "docs", "docs_src", "examples", "__pycache__"],
+      "selection_policy": "Default-branch HEAD at acquisition, frozen to the recorded full commit"
+    }
+  ]
+}

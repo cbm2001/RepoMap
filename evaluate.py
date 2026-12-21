@@ -71,7 +71,7 @@ def consolidated_judgments(pool=None):
     if len(tasks) != len(read_jsonl(pool / 'candidates.jsonl')):
         raise ValueError('Pool contains duplicate question/chunk pairs.')
     result = {}
-    for record in read_jsonl(ROOT / 'data/annotation/llm_suggestions.jsonl'):
+    for record in read_jsonl(ROOT / 'data/annotation/label_suggestions.jsonl'):
         key = (record['query_id'], record['chunk_id'])
         if key in tasks:
             validate_suggestion(record, tasks[key])

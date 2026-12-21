@@ -8,7 +8,7 @@ import sys
 
 from annotation_support import read_frozen_json
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():

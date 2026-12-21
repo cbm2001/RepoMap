@@ -98,6 +98,25 @@ class RepositorySearch:
         }
 
 
+def baseline_rankings(questions):
+    """Run both baselines, reusing each repository index across questions."""
+    searchers = {}
+    runs = []
+    for query in questions:
+        repository = query['repository']
+        if repository not in searchers:
+            searchers[repository] = RepositorySearch(repository)
+        searcher = searchers[repository]
+        if query['commit'] != searcher.commit:
+            raise ValueError('Question and corpus commits differ.')
+        for method in ['bm25', 'random']:
+            run = searcher.search(query['question'], k=10, method=method, seed=42)
+            run['query_id'] = query['query_id']
+            run['split'] = query['split']
+            runs.append(run)
+    return runs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repository', required=True)

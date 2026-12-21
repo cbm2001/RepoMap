@@ -43,7 +43,7 @@ class ConsolidationTests(unittest.TestCase):
                           'status': 'suggested', 'context_sha256': context_hash(task),
                           'suggested_grade': 0, 'reason': 'No operation.', 'uncertain': False,
                           'evidence_lines': [], 'model': 'fixture'}
-            (annotation / 'llm_suggestions.jsonl').write_text(json.dumps(suggestion) + '\n')
+            (annotation / 'label_suggestions.jsonl').write_text(json.dumps(suggestion) + '\n')
             audit = annotation / 'audit/sample'
             audit.mkdir(parents=True)
             review = {'query_id': 'q', 'chunk_id': 'c', 'task_id': 't', 'commit': 'abc',

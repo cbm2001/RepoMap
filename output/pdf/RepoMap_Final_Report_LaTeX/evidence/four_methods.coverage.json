@@ -1,0 +1,11 @@
+{
+  "runs": 160,
+  "grade_sources": {
+    "ai_generated": 1969,
+    "human_review": 228,
+    "human_audit": 20
+  },
+  "runs_with_unjudged_results": [],
+  "unjudged_pairs": 0,
+  "ready_for_complete_comparison": true
+}

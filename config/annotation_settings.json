@@ -1,6 +1,6 @@
 {
   "pool_directory": "data/annotation/pools/reduced_v3",
-  "suggestions_file": "data/annotation/llm_suggestions.jsonl",
+  "suggestions_file": "data/annotation/label_suggestions.jsonl",
   "annotators": [
     "1",
     "2"

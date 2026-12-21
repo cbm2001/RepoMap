@@ -86,7 +86,7 @@ def main():
     default_stage = 'calibration' if args.tasks.name == 'calibration.jsonl' else 'full'
     journal = args.journal or ROOT / f'data/annotation/judgments/annotator_{name}.{default_stage}.jsonl'
     done = completed_tasks(journal, tasks, args.annotator)
-    suggestion_path = args.suggestions or ROOT / settings.get('suggestions_file', 'data/annotation/llm_suggestions.jsonl')
+    suggestion_path = args.suggestions or ROOT / settings.get('suggestions_file', 'data/annotation/label_suggestions.jsonl')
     suggestions = {} if args.human_only else load_suggestions(suggestion_path, tasks)
 
     def show_progress():

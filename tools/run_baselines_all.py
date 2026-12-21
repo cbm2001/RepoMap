@@ -11,8 +11,7 @@ import json
 import platform
 from importlib.metadata import version
 
-from extract import ROOT, write_jsonl
-from run_development import file_hash
+from extract import ROOT, file_hash, write_jsonl
 from search import RepositorySearch
 from evaluate import load_questions
 
@@ -33,7 +32,7 @@ def main():
         'questions': file_hash(dataset_path),
         'repository_manifest': file_hash(ROOT / 'config/repositories.json'),
         'search_implementation': file_hash(ROOT / 'search.py'),
-        'runner_implementation': file_hash(ROOT / 'run_baselines_all.py'),
+        'runner_implementation': file_hash(ROOT / 'tools/run_baselines_all.py'),
     }
     created_at = datetime.now(timezone.utc).isoformat()
     searchers, runs = {}, []

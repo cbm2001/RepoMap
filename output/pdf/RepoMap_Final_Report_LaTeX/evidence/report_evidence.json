@@ -1,0 +1,226 @@
+{
+  "repo_head": "07a0d5eb0a0e2930751ae02bcb487a84b99e89f8",
+  "grades": {
+    "1": 531,
+    "0": 1287,
+    "2": 219,
+    "4": 84,
+    "3": 96
+  },
+  "corpus": {
+    "flask": {
+      "repository": "flask",
+      "commit": "d086db856be187255b8ec61ef409357393020f32",
+      "python_files_found": 24,
+      "python_files_parsed": 24,
+      "files_failed": 0,
+      "source_lines_in_parsed_files": 9507,
+      "chunks": 482,
+      "chunks_by_type": {
+        "class": 53,
+        "function": 101,
+        "method": 288,
+        "module": 40
+      },
+      "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+    },
+    "requests": {
+      "repository": "requests",
+      "commit": "3c7baaa05ab4aa49cc819ce3a819d260de19c157",
+      "python_files_found": 19,
+      "python_files_parsed": 19,
+      "files_failed": 0,
+      "source_lines_in_parsed_files": 6394,
+      "chunks": 355,
+      "chunks_by_type": {
+        "class": 52,
+        "function": 91,
+        "method": 177,
+        "module": 35
+      },
+      "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+    },
+    "httpx": {
+      "repository": "httpx",
+      "commit": "b5addb64f0161ff6bfe94c124ef76f6a1fba5254",
+      "python_files_found": 23,
+      "python_files_parsed": 23,
+      "files_failed": 0,
+      "source_lines_in_parsed_files": 8827,
+      "chunks": 570,
+      "chunks_by_type": {
+        "async_function": 2,
+        "async_method": 45,
+        "class": 87,
+        "function": 71,
+        "method": 328,
+        "module": 37
+      },
+      "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+    },
+    "click": {
+      "repository": "click",
+      "commit": "2247b35ea1c47c727d7a06e51fa280e12a863ff6",
+      "python_files_found": 17,
+      "python_files_parsed": 17,
+      "files_failed": 0,
+      "source_lines_in_parsed_files": 12930,
+      "chunks": 723,
+      "chunks_by_type": {
+        "class": 88,
+        "function": 196,
+        "method": 394,
+        "module": 45
+      },
+      "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+    },
+    "fastapi": {
+      "repository": "fastapi",
+      "commit": "79cab5bed28b24d92c185d236feb33f5783dfeb3",
+      "python_files_found": 52,
+      "python_files_parsed": 52,
+      "files_failed": 0,
+      "source_lines_in_parsed_files": 22748,
+      "chunks": 637,
+      "chunks_by_type": {
+        "async_function": 34,
+        "async_method": 40,
+        "class": 121,
+        "function": 189,
+        "method": 175,
+        "module": 78
+      },
+      "overlap_policy": "Full classes and enclosing functions overlap their nested definitions."
+    }
+  },
+  "chunk_types": {
+    "class": 401,
+    "function": 648,
+    "method": 1362,
+    "module": 235,
+    "async_function": 36,
+    "async_method": 85
+  },
+  "judgment_pairs": 2217,
+  "label_sources": {
+    "ai_generated": 1969,
+    "human_review": 228,
+    "human_audit": 20
+  },
+  "test_questions": 30,
+  "development_questions": 10,
+  "test_metrics": {
+    "bm25": {
+      "questions": 30,
+      "retrieval_ms": 1.155305440382411,
+      "ndcg": {
+        "mean": 0.39572203167873327,
+        "n": 30,
+        "ci95": [
+          0.3149392606603065,
+          0.4771369937313661
+        ]
+      },
+      "mrr": {
+        "mean": 0.6223015873015874,
+        "n": 30,
+        "ci95": [
+          0.4882539682539683,
+          0.7555555555555555
+        ]
+      },
+      "recall": {
+        "mean": 0.33794713456478165,
+        "n": 30,
+        "ci95": [
+          0.2688766217442688,
+          0.4106321701174642
+        ]
+      }
+    },
+    "hybrid": {
+      "questions": 30,
+      "retrieval_ms": 23.872756659208488,
+      "ndcg": {
+        "mean": 0.5487857824771937,
+        "n": 30,
+        "ci95": [
+          0.46581857056007636,
+          0.6272565607442474
+        ]
+      },
+      "mrr": {
+        "mean": 0.7505952380952381,
+        "n": 30,
+        "ci95": [
+          0.6218253968253968,
+          0.8652777777777778
+        ]
+      },
+      "recall": {
+        "mean": 0.4409412700589171,
+        "n": 30,
+        "ci95": [
+          0.3656220522396993,
+          0.5167448646125117
+        ]
+      }
+    },
+    "random": {
+      "questions": 30,
+      "retrieval_ms": 0.45424579875543714,
+      "ndcg": {
+        "mean": 0.05316352137497322,
+        "n": 30,
+        "ci95": [
+          0.03205473859183651,
+          0.07681927954571759
+        ]
+      },
+      "mrr": {
+        "mean": 0.11257936507936508,
+        "n": 30,
+        "ci95": [
+          0.045965608465608467,
+          0.19846560846560846
+        ]
+      },
+      "recall": {
+        "mean": 0.05295716266304502,
+        "n": 30,
+        "ci95": [
+          0.027685185185185184,
+          0.08148268398268398
+        ]
+      }
+    },
+    "semantic": {
+      "questions": 30,
+      "retrieval_ms": 22.28459999896586,
+      "ndcg": {
+        "mean": 0.4605676278578199,
+        "n": 30,
+        "ci95": [
+          0.37934094537894714,
+          0.5395021640852369
+        ]
+      },
+      "mrr": {
+        "mean": 0.7997222222222222,
+        "n": 30,
+        "ci95": [
+          0.6786111111111112,
+          0.9066666666666666
+        ]
+      },
+      "recall": {
+        "mean": 0.35111825538296126,
+        "n": 30,
+        "ci95": [
+          0.28092754195695374,
+          0.4262847065788242
+        ]
+      }
+    }
+  }
+}

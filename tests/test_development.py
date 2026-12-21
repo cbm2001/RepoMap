@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from run_development import retrieve_development
+from tools.run_development import retrieve_development
 
 
 class DevelopmentTests(unittest.TestCase):
@@ -9,7 +9,7 @@ class DevelopmentTests(unittest.TestCase):
         return {'query_id': query_id, 'split': split, 'repository': 'flask',
                 'commit': commit, 'question': query_id + ' question'}
 
-    @patch('run_development.RepositorySearch')
+    @patch('search.RepositorySearch')
     def test_held_out_questions_never_reach_search(self, search_class):
         searcher = search_class.return_value
         searcher.commit = 'abc'
@@ -25,14 +25,14 @@ class DevelopmentTests(unittest.TestCase):
                          ['bm25', 'random', 'bm25', 'random'])
         search_class.assert_called_once_with('flask')
 
-    @patch('run_development.RepositorySearch')
+    @patch('search.RepositorySearch')
     def test_commit_mismatch_prevents_search(self, search_class):
         search_class.return_value.commit = 'different'
         with self.assertRaises(ValueError):
             retrieve_development([self.query('dev', 'development')])
         search_class.return_value.search.assert_not_called()
 
-    @patch('run_development.RepositorySearch')
+    @patch('search.RepositorySearch')
     def test_test_only_input_does_not_build_an_index(self, search_class):
         with self.assertRaises(ValueError):
             retrieve_development([self.query('held-out', 'test')])

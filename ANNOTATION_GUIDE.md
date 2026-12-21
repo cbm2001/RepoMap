@@ -16,7 +16,7 @@ Evaluation rejects silent changes to frozen labels. Any deliberate future
 correction requires a new documented version preserving the old snapshot.
 
 The following sections document the original AI-assisted workflow. Historical
-`ai_drafts` filenames and records remain unchanged for reproducibility; current
+Suggestion exports use neutral filenames and preserve their original records. Current
 consolidated exports use `ai_generated`, not `ai_draft`.
 
 ## Original review workflow
@@ -76,9 +76,9 @@ of guessing. Several chunks may be relevant to one question.
 
 Active configuration is in `config/annotation_settings.json`. Tasks are under
 `data/annotation/pools/reduced_v3/`. All 2,000 items have AI draft grades in
-`data/annotation/llm_suggestions.jsonl`; the numbered exports are
-`data/annotation/annotator_1.ai_drafts.jsonl` and
-`data/annotation/annotator_2.ai_drafts.jsonl`. No API key or paid API call was used
+`data/annotation/label_suggestions.jsonl`; the numbered exports are
+`data/annotation/annotator_1.suggested_labels.jsonl` and
+`data/annotation/annotator_2.suggested_labels.jsonl`. No API key or paid API call was used
 for these drafts. They were produced by the assistant in this chat.
 
 The two numbered exports contain only `grade` and `reason`, with 1,000 entries
@@ -93,7 +93,7 @@ each draft. Large classes and incomplete source fragments are flagged for extra
 review. The full original code is shown to the human reviewer. The model backend
 revision was not exposed; provenance states that explicitly rather than inventing
 an API model ID. Source-review inputs and explicit model decisions are preserved
-under `data/annotation/llm_batches/source_review/`.
+under `data/annotation/review_batches/source_review/`.
 
 AI grades are provisional, may be wrong, and are not human ground truth. Draft
 coverage must not be reported as completion of the course's human annotation
@@ -123,10 +123,10 @@ reconciliation and final metric computation remain separate steps.
 
 ## Annotation scripts retained
 
-- `build_annotation_pool.py`: creates blinded candidate pools and records their selection provenance; needed for later semantic/hybrid expansion.
+- `tools/build_annotation_pool.py`: creates blinded candidate pools and records their selection provenance; needed for later semantic/hybrid expansion.
 - `annotate.py`: displays tasks, saves human grades, and reports remaining review counts.
 - `annotation_support.py`: validates identities and suggestions so grades stay linked to the correct question and source.
-- `export_ai_drafts.py`: regenerates the numbered grade/reason exports from the recorded source-review decisions.
+- `tools/export_labels.py`: regenerates the numbered grade/reason exports from the recorded source-review decisions.
 
 The optional API/batch tool was removed because the present drafts were generated in chat. These scripts support review and reproducibility; the saved data records the annotation work. AI drafts remain distinct from human confirmations.
 

@@ -1,0 +1,283 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage{enumitem}
+\definecolor{navy}{HTML}{16324F}
+\definecolor{teal}{HTML}{187F83}
+\hypersetup{colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=teal,pdftitle={RepoMap: Natural-Language Retrieval over Python Library Source Code}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small RepoMap}\fancyhead[R]{\small AI-written working draft}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{2em}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{\vspace{-1.2cm}\textbf{RepoMap: Natural-Language Retrieval\\over Python Library Source Code}}
+\author{Cheryl Mattam \and Yuganshi Agrawal}
+\date{SI 650 / EECS 549 \quad Final Project Working Draft}
+\begin{document}
+\maketitle
+\vspace{-1em}
+\begin{center}\fcolorbox{navy}{gray!6}{\parbox{0.93\linewidth}{\small\textbf{Draft status and authorship.} This document was drafted by a GenAI assistant at the team's request from repository evidence. It is not student-authored report prose. The course guidelines prohibit GenAI-written substantive report content; this draft does not satisfy that submission rule.}}
+\end{center}
+\begin{abstract}
+RepoMap investigates how developers can locate implementation evidence in Python libraries using natural-language questions. The system extracts 2,767 source-code chunks from frozen commits of Flask, Requests, HTTPX, Click, and FastAPI, then compares seeded random retrieval, BM25, pretrained semantic retrieval, and reciprocal rank fusion. Forty documentation-grounded questions are evaluated against a shared pool of 2,217 graded question--chunk pairs, using ten development and thirty test questions. On the test split, hybrid retrieval achieves the highest mean nDCG@10 (0.549) and pool-limited Recall@10 (0.441), while semantic retrieval achieves the highest MRR@10 (0.800). Selected development cases show that fusion can improve implementation localization but can also demote an exact lexical match. Most judgments originate from AI-assisted labeling, with recorded human reviews and audit corrections; consequently, the results are exploratory rather than an independently human-validated benchmark. A local interface exposes ranked chunks and commit-pinned source citations.
+\end{abstract}
+
+\section{Introduction}
+Finding where a library implements a behavior is a recurring part of understanding unfamiliar software. A developer may know what they want to accomplish without knowing a function name, class name, or internal term. For example, a question about logging outgoing HTTP requests may refer to ``callbacks,'' while the implementation describes ``event hooks.'' Conversely, a developer may know an exact exception name and need the specific code that formats its message. These two situations impose different demands on a search system: matching implementation vocabulary precisely and recognizing related meanings across different wording.
+
+RepoMap addresses repository-specific natural-language code retrieval. Given a library and a question, it returns the ten highest-ranked source chunks with paths, qualified names, line ranges, and links to the exact collected revision. The intended users are developers onboarding to a codebase, maintainers investigating behavior, and students connecting documentation to implementation. Useful retrieval can reduce the amount of unrelated code they must inspect, although this project does not measure developer time savings directly.
+
+Prior work has explored semantic code search and learned joint representations of natural language and code \citep{husain2019,feng2020}. RepoMap takes a smaller, inspectable approach: it compares lexical and pretrained semantic retrieval on five documented Python libraries without training a new model. The contribution is an end-to-end experimental pipeline with reproducible source identities, explicit chunk boundaries, a shared relevance pool, and an interface for inspecting evidence. The study asks whether semantic retrieval improves on BM25 and whether combining their rankings is more effective than either method alone.
+
+The final test results support a qualified answer. Hybrid retrieval has the highest mean graded ranking quality and judged-pool coverage, while semantic retrieval places its first relevant result earlier on average by reciprocal rank. Neither approach is consistently best on every question. The main lesson is that complementary retrieval signals can improve average ranking quality while still failing on exact implementation localization. That conclusion must be read alongside the small question set, overlapping chunks, and predominantly generated relevance judgments.
+
+Throughout this report, Random is the control, BM25 is the lexical baseline, semantic retrieval is the embedding-based comparison, and hybrid RRF is the combined approach. All four are implemented and evaluated in the final study; the combination is not left as a future-work promise.
+
+\section{Data}
+\subsection{Source repositories and collection}
+The corpus contains Python source from the official repositories of Flask, Requests, HTTPX, Click, and FastAPI. These libraries provide public documentation from which implementation-oriented questions can be constructed. At acquisition, the current default-branch commit was recorded and then held fixed. The manifest records the official URL, full commit hash, source directory, and license. The collected libraries are read as source text and parsed; they are not installed or executed as part of collection.
+
+Only Python files under the designated library source directory are included. Tests, documentation trees, examples, and cache directories are excluded. Table~\ref{tab:corpus} reports counts recomputed from extraction outputs, rather than estimates from the proposal. All 135 files parsed successfully. Source-line counts describe original files and do not sum the lengths of overlapping chunks.
+
+\begin{table}[htbp]\centering\small
+\caption{Final source corpus. Commit prefixes are shown for readability; complete identities and source locations appear in Appendix~\ref{sec:repro}.}\label{tab:corpus}
+\begin{tabular}{llrrrl}\toprule
+Library & Commit prefix & Files & Source lines & Chunks & License\\\midrule
+Flask & \code{d086db856b} & 24 & 9,507 & 482 & BSD-3-Clause\\
+Requests & \code{3c7baaa05a} & 19 & 6,394 & 355 & Apache-2.0\\
+HTTPX & \code{b5addb64f0} & 23 & 8,827 & 570 & BSD-3-Clause\\
+Click & \code{2247b35ea1} & 17 & 12,930 & 723 & BSD-3-Clause\\
+FastAPI & \code{79cab5bed2} & 52 & 22,748 & 637 & MIT\\\midrule
+Total & & 135 & 60,406 & 2,767 & \\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Code chunks and question set}
+Python's abstract syntax tree (AST) identifies functions, asynchronous functions, methods, and classes. Decorators are included in the associated definition's range. Nested definitions are emitted once each, and remaining nonempty module-level text is stored as contiguous source ranges. A full class is retained alongside its methods, and enclosing functions overlap their nested definitions. This preserves context but means that different retrieval units can contain the same source evidence. The corpus contains 401 classes, 648 functions, 36 asynchronous functions, 1,362 methods, 85 asynchronous methods, and 235 module ranges.
+
+Each JSONL chunk records a stable ID, repository, commit, relative path, qualified name, chunk type, enclosing class where applicable, start/end lines, and original source. IDs are hashes of repository and location metadata. Keeping original line ranges supports source verification and commit-pinned citations; changing the source revision produces a different identity.
+
+The question bank contains fifty synthetic, documentation-grounded questions, ten per library. The original seed-42 split assigns two development and eight test questions per library. Annotation workload was later reduced to forty evaluated questions, eight per library, leaving ten development and thirty test questions (two development and six test per library). Subset selection retained reviewed questions and named-error coverage, then used query-ID order; it did not use grade values. All ten excluded bank questions belong to the test split. Because the reduction was not a fresh random sample, the scored subset may favor the retained topics. The report does not claim evaluation on all fifty. Three early Flask pilots are separate exploratory examples and are excluded from final scores. The forty evaluated questions comprise twenty feature-location questions, fifteen behavior questions, and five named-error questions. They are not real developer search logs.
+
+Representative questions ask where a dictionary returned by a Flask endpoint becomes a response, where HTTPX invokes request/response logging callbacks, and how FastAPI constructs and reuses its documentation schema. These examples cover both vocabulary mismatch and behavior that may span multiple methods. Search is always restricted to the library named by the question.
+
+\subsection{Shared relevance pool and annotation}
+The original pool contains fifty candidates for each of forty questions, or 2,000 question--chunk pairs. Its construction retains previously reviewed chunks and top-ten results from random retrieval, earlier homework BM25, and package BM25, then fills to fifty using prior BM25 depth. Stable task-ID order hides ranking order during annotation; this is not a uniform random sample of fifty chunks. After semantic and hybrid retrieval were added, the pool retained all original pairs and added previously unseen pairs from the union of the four methods' top-ten results. The expanded pool contains 2,217 pairs, or fifty to sixty-two candidates per question. Duplicate question--chunk pairs are removed, and every compared method is rescored against the same pool.
+
+Relevance uses an ordinal scale: 0 denotes irrelevant code, 1 a related topic without useful answering evidence, 2 supporting code, 3 a partial direct answer, and 4 the main implementation or evidence. Table~\ref{tab:labels} gives the final distribution. The skew toward 0 and 1 reflects the number of nonanswering candidates in the pool; it is not a reason to alter grades to favor a retrieval method.
+
+Judgments attach to question--chunk pairs, including functions, methods, classes, and module ranges. A file path identifies where a chunk came from; whole files are not separately labeled retrieval units. The relevance reference is the pooled graded judgments described here, rather than an issue-resolution or developer-patch benchmark.
+
+\begin{table}[htbp]\centering\small
+\caption{Distribution of final pooled grades and recorded judgment provenance.}\label{tab:labels}
+\begin{tabular}{lrrrrrr}\toprule
+Grade & 0 & 1 & 2 & 3 & 4 & Total\\\midrule
+Pairs & 1,287 & 531 & 219 & 96 & 84 & 2,217\\\bottomrule
+\end{tabular}
+\par\medskip
+\begin{tabular}{lr}\toprule
+Recorded source & Pairs\\\midrule
+AI-generated judgment & 1,969\\
+Human review & 228\\
+Human audit & 20\\\midrule
+Total & 2,217\\\bottomrule
+\end{tabular}\end{table}
+
+Initial grades and reasons were generated with assistant support using AST synopses and targeted source inspection. Recorded human reviews include eleven earlier overrides and the 217 added pairs: 119 assigned to Annotator~1 and 98 to Annotator~2. A separate guided, selected twenty-item audit retained twelve initial grades and corrected eight. Audit reasons were assistant summaries; the user supplied numeric grades. The audit is diagnostic, not a representative accuracy estimate. The numbered assignments do not constitute two independent ratings of every pair, and no inter-annotator agreement statistic is claimed.
+
+The original 2,000 consolidated judgments are frozen as \code{original\_v1}, including recorded corrections. Freezing prevents silent evaluation changes; it does not turn generated labels into independent human ground truth. The expanded export retains provenance. There are no unjudged pairs in the completed evaluation pool. Since the update, semantic and hybrid retrieval have been added, the pool has grown by 217 pairs, and all four methods are compared together.
+
+\section{Related Work}
+\paragraph{Probabilistic lexical retrieval.} \citet{robertson2009} explain the probabilistic relevance framework underlying BM25 and related ranking functions. BM25 combines term evidence with term-frequency saturation and document-length normalization. It provides a useful baseline for code because identifier and documentation overlap can be strong signals. RepoMap applies package BM25 to code chunks plus metadata, rather than proposing a new lexical ranking model. Its limitations are examined on questions whose wording differs from implementation terminology.
+
+\paragraph{Sentence embeddings.} \citet{reimers2019} introduce Sentence-BERT, which obtains independently comparable sentence embeddings using siamese and triplet network structures. This supports similarity search without jointly encoding every query--document pair. RepoMap uses an existing Sentence Transformers retrieval checkpoint rather than training Sentence-BERT itself. The selected model's card describes natural-language passage-retrieval training \citep{minilmcard}; applying it to code is a transfer baseline, not evidence of code-specific pretraining or fine-tuning by this project.
+
+\paragraph{Rank fusion.} \citet{cormack2009} study reciprocal rank fusion (RRF), combining ranked lists through reciprocal rank contributions rather than requiring comparable raw scores. That distinction matters here because BM25 scores and cosine similarities have different scales. RepoMap uses equal-weight RRF to test whether lexical and semantic rankings complement one another. Its observed average advantage does not imply that fusion helps every query or reproduce the original paper's experiments.
+
+\paragraph{Code-search benchmarks.} \citet{husain2019} introduce CodeSearchNet, a multilingual code-search corpus and challenge with natural-language queries and expert relevance annotations. Their work highlights the mismatch between developer language and code vocabulary. RepoMap is much smaller, Python-only, and restricted to five library snapshots. It also retrieves full classes and remaining module fragments alongside functions. Most importantly, its predominantly generated judgments differ from an expert-annotated benchmark, so the resulting scores are not directly comparable to CodeSearchNet results.
+
+\paragraph{Code-specific pretraining.} \citet{feng2020} introduce CodeBERT, a bimodal pretrained model for natural and programming languages, using a hybrid training objective and evaluating downstream code search and documentation generation. RepoMap does not implement or evaluate CodeBERT. It instead establishes a simple comparison using a general passage encoder. Code-specific models are a motivated next experiment, but this study cannot conclude that they would outperform the selected encoder without testing them.
+
+\section{Methods}
+\subsection{Pipeline and design}
+Figure~\ref{fig:pipeline} separates corpus preparation, query-time retrieval, and offline evaluation. All four methods return the same original chunk IDs and metadata, making their outputs comparable. The corpus is small enough to score every chunk in the selected repository, so no approximate nearest-neighbor database is required. This keeps candidate selection inspectable and avoids introducing approximation as another source of ranking differences.
+
+The comparison uses Random and BM25 as baselines, the pretrained encoder as a semantic comparison, and BM25-plus-semantic RRF as the combined method. The results section reports this same four-method experiment on a common pool and split.
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.98\linewidth]{figures/pipeline.pdf}
+\caption{RepoMap methodology. Window embeddings are internal representations; original AST chunks remain the retrieval and evaluation units. The shared pool includes the original candidates plus new top-ten pairs from all four methods.}\label{fig:pipeline}
+\end{figure}
+
+\subsection{BM25 and random baselines}
+The lexical baseline uses \code{rank-bm25} version 0.2.2, specifically \code{BM25Okapi}, with default parameters $k_1=1.5$, $b=0.75$, and $\epsilon=0.25$ \citep{robertson2009,rankbm25}. Each indexed document concatenates source text, relative path, and qualified name. Tokenization retains the lowercased full identifier and adds snake\_case and camelCase components. For example, \code{stream\_with\_context} yields the original identifier plus \code{stream}, \code{with}, and \code{context}. The same preprocessing is applied to questions. Comments and docstrings remain in source text; there is no stemming or stopword removal.
+
+This design allows exact identifier matches and ordinary words in documentation to contribute together. Every repository chunk receives a score, including zero-score nonmatches; ties are resolved by chunk ID. Package-default inverse document frequency behavior is retained, including its negative-IDF replacement policy. The random baseline samples without replacement using seed 42 combined with the repository and exact question text. It is reproducible for identical inputs and provides a reference point for retrieval without a relevance signal.
+
+BM25 scores individual query tokens against the index: it does not require the complete natural-language question to occur as one exact phrase. This provides a token-based lexical comparison without imposing an exact-phrase constraint. No Grep experiment is included in the completed comparison.
+
+\subsection{Windowed semantic retrieval}
+Semantic retrieval uses \code{sentence-transformers/msmarco-MiniLM-L12-cos-v5}, pinned to model revision \code{09660d808c6038205655b469ac62c39fe7288ed4}. The pretrained encoder is applied without task-specific fine-tuning. It was selected from locally cached models before semantic evaluation, as a practical starting point. It is not a code-trained model developed by this project.
+
+Long code chunks are represented by overlapping source windows of at most 256 tokenizer tokens, with stride 224. Up to 64 metadata tokens from the path and qualified name precede each window, within a configured maximum sequence length of 384. Windows are mapped back to original source offsets, and every source token is covered. The five repositories produce 5,341 windows in total. Normalized window embeddings and query embeddings are compared using cosine similarity. A chunk receives its maximum window score:
+\begin{equation}
+s_{\mathrm{sem}}(q,c)=\max_{w\in W(c)}\frac{E(q)\cdot E(w)}{\|E(q)\|\,\|E(w)\|}.
+\end{equation}
+Windowing avoids representing a long class solely through a truncated opening excerpt. However, maximum aggregation gives a large chunk more opportunities to match because it has more windows. This is a limitation of the scoring design, especially when full classes overlap with their methods. Embeddings are cached using corpus, configuration, model-revision, and version information. Queries run on CPU with four PyTorch threads; model loading and document embedding are excluded from retrieval timing.
+
+\subsection{Hybrid ranking and cited evidence}
+Hybrid retrieval combines the top fifty chunks from BM25 and semantic retrieval using equal-weight RRF \citep{cormack2009}:
+\begin{equation}
+s_{\mathrm{hybrid}}(q,c)=\sum_{m\in\{\mathrm{BM25},\mathrm{semantic}\}:c\in L_m(q)}\frac{1}{60+r_m(q,c)},
+\end{equation}
+where ranks start at one and an absent chunk contributes nothing. This avoids directly comparing raw BM25 and cosine scores. Fusion depth 50, constant 60, and window settings are fixed practical defaults; no test-based tuning is performed. They are not claimed to be optimal.
+
+The local interface accepts a repository, method, and question, then displays ranked chunks, scores, excerpts, full source, and GitHub citations containing the recorded commit and line range. An optional local \code{google/flan-t5-base} component uses the first excerpt that does not appear to be a pure overload declaration. This can differ from the top-ranked result. Excerpts contain at most eighteen lines; generation truncates input to 512 tokens, permits at most 128 new tokens, and uses deterministic three-beam decoding. The generator is pinned to revision \path{7bcac572ce56db69c1ea7c8af255c5d7c9672fc2}. This component is experimental and is excluded from retrieval-quality metrics. Citation correctness verifies the location of evidence, not whether a generated explanation is supported by that evidence.
+
+The implementation uses Python's \code{ast}, \code{rank-bm25}, Sentence Transformers, Transformers, PyTorch, NumPy, Matplotlib, and a standard-library HTTP server. The repository supplies separate baseline and semantic dependency files and reproducible entry points. Saved semantic-run metadata records Sentence Transformers 5.4.0, Transformers 5.5.3, PyTorch 2.5.1+cu124, and NumPy 1.24.0; the PyTorch build suffix does not mean these runs used a GPU. AST extraction, semantic windowing, provenance-aware judgment consolidation, and rank fusion extend the project beyond a direct reuse of a homework ranking function.
+
+\subsection{Implementation validation}
+The current validation suite passes all 34 tests, covering extraction boundaries, decorators, nested and asynchronous definitions, encodings, stable IDs, repository isolation, deterministic retrieval, judgment identity checks, frozen-label integrity, hand-computed metric examples, and reciprocal rank fusion. A separate report audit re-extracted all 135 source files without writing new corpora and reproduced all 2,767 stored chunks, including their text and line ranges. It also replayed eighty saved BM25/random rankings and independently recalculated per-query metrics for all 160 saved rankings, aggregate means, and test bootstrap intervals. Live judgment consolidation matched the committed export. These checks establish implementation consistency; they do not independently validate the relevance of generated labels. Semantic inference and answer generation were not rerun during this audit.
+
+\section{Evaluation and Results}
+\subsection{Experimental setup and metrics}
+Each method ranks ten chunks for each evaluated question, within its selected repository. Forty questions and four methods produce 160 saved rankings; the principal test comparison uses 120 rankings over thirty questions. Development results are reported separately and are not merged with test results when drawing the main comparison. All four methods use the same expanded relevance pool and completed consolidated labels. Coverage checks report zero unjudged retrieved pairs. Missing judgments are not silently treated as irrelevant.
+
+The primary metric is nDCG@10, with gain $2^g-1$ for grade $g$ and logarithmic rank discount:
+\begin{equation}
+\mathrm{DCG@10}=\sum_{i=1}^{10}\frac{2^{g_i}-1}{\log_2(i+1)},\qquad
+\mathrm{nDCG@10}=\frac{\mathrm{DCG@10}}{\mathrm{IDCG@10}}.
+\end{equation}
+The ideal ranking is constructed from the shared judged pool for that question. MRR@10 uses reciprocal rank of the first chunk with grade at least 2, or zero if none is found in the top ten. Recall@10 divides the number of top-ten chunks graded at least 2 by the number of such chunks in the shared pool. There are 399 relevant pairs under this threshold. Recall is therefore pool-limited rather than exhaustive recall over every repository chunk.
+
+Scores are macro-averaged across questions. nDCG is undefined when the ideal discounted gain is zero. MRR and recall are undefined when the pool contains no grade-at-least-2 chunk. Undefined values are excluded from their respective averages; all thirty test questions have defined values for all three metrics in the main table. Per-method 95\% bootstrap confidence intervals use 10,000 resamples with seed 42. These intervals describe variation across the available questions, not uncertainty caused by annotation error. No paired significance test is performed.
+
+\subsection{Main test results}
+Table~\ref{tab:results} and Figure~\ref{fig:results} show the test comparison. Hybrid has the highest mean nDCG@10 and Recall@10, whereas semantic retrieval has the highest MRR@10. The hybrid--BM25 nDCG difference is 0.153 in absolute score. These are descriptive differences on this test set; the report does not claim statistical significance.
+
+\begin{table}[htbp]\centering\small
+\caption{Test results, thirty questions. Brackets show per-method 95\% bootstrap confidence intervals. Bold indicates the highest mean in each metric.}\label{tab:results}
+\input{tables/test_results.tex}
+\end{table}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.88\linewidth]{figures/test_ndcg.pdf}
+\caption{Mean test nDCG@10 with per-method 95\% bootstrap intervals. The highest observed mean is hybrid retrieval's; error bars are not a paired significance test.}\label{fig:results}
+\end{figure}
+
+The different winners reflect different evaluation priorities. MRR rewards finding one sufficiently relevant item early. nDCG rewards the ordering of multiple results and distinguishes a main implementation from supporting code through graded gains. Recall measures how much of the judged relevant set is retrieved. A method can therefore improve the composition of its top ten without obtaining the best position for its first relevant item.
+
+\subsection{Breakdowns and timing}
+The development split is small and gives a different single-method ordering: mean nDCG@10 is 0.427 for BM25, 0.323 for semantic retrieval, and 0.440 for hybrid. This contrast with the test split cautions against generalizing from a handful of questions. Table~\ref{tab:breakdown} reports exploratory test breakdowns by repository and identifier-overlap tag. Each repository contributes only six test questions, so these are descriptive analyses rather than robust estimates of library-specific performance. The saved overlap tags use pooled chunks graded at least 3 to build a vocabulary from qualified names, paths, and code identifiers. The fraction of non-stopword question words found in that vocabulary is compared with the median: above-median questions are high, and the rest are low. String and comment tokens are normally excluded; the implementation uses a regex fallback if Python tokenization fails. This diagnostic preprocessing is separate from BM25 tokenization, which retains comments and uses no stopword removal.
+
+\begin{table}[htbp]\centering\small
+\caption{Exploratory test nDCG@10 breakdowns. Identifier-overlap tags describe overlap between question wording and answering-code identifiers.}\label{tab:breakdown}
+\begin{tabular}{lrrrr}\toprule
+Subset & Questions & BM25 & Semantic & Hybrid\\\midrule
+Flask & 6 & 0.507 & 0.385 & 0.566\\
+Requests & 6 & 0.351 & 0.527 & 0.616\\
+HTTPX & 6 & 0.333 & 0.473 & 0.485\\
+Click & 6 & 0.451 & 0.451 & 0.614\\
+FastAPI & 6 & 0.337 & 0.466 & 0.463\\\midrule
+High identifier overlap & 15 & 0.439 & 0.469 & 0.541\\
+Low identifier overlap & 15 & 0.352 & 0.452 & 0.557\\\bottomrule
+\end{tabular}\end{table}
+
+BM25's observed score is lower in the low-overlap subset, while semantic and hybrid scores change less. This pattern is consistent with vocabulary matching affecting lexical retrieval, but the tags depend on answering-code information and the subsets are small. It does not establish a causal explanation or a query-routing rule. No ablation of tokenization, metadata, window size, or fusion parameters is included.
+
+Saved mean test retrieval times are approximately 0.5~ms for random, 1.2~ms for BM25, 22.3~ms for semantic, and 23.9~ms for hybrid. Acquisition, model loading, and indexing are excluded. Historical baseline runs and semantic runs were collected in different execution environments, so these timings describe the saved runs rather than a controlled hardware comparison. They should not be used to claim a precise speed ratio.
+
+\section{Discussion}
+\subsection{Complementarity and implementation localization}
+The average hybrid improvement suggests that lexical and semantic evidence can complement one another in this collection. Exact names, path components, and docstrings provide strong lexical signals; a passage encoder can retrieve related descriptions even when wording differs. Rank fusion can promote chunks supported by both lists without calibrating their score scales. However, similarity to a question is not the same as implementing the requested behavior, and fusion can preserve a mistake shared by its inputs.
+
+Selected development examples illustrate these mechanisms. They were chosen for inspection and are not a representative error-rate sample. For the Flask dictionary-response question, the direct \code{Flask.make\_response} method appears at rank five for BM25, eight for semantic, and three for hybrid. Source inspection shows the method handling dictionary/list returns and constructing a JSON response. Fusion improves localization here, although its first result is a helper rather than the direct method.
+
+The FastAPI schema-cache question is a successful lexical and hybrid case. Both place the schema-generation method at rank one: \code{FastAPI.openapi}, in \path{fastapi/applications.py}, lines 1085--1118 in the frozen snapshot. The method reuses the stored schema unless it is absent or the router's routes version has changed; otherwise it calls \code{get\_openapi}, stores the result and version, and returns the schema. Semantic retrieval places a module fragment invoking \code{model\_rebuild()} first and the direct method fifth. Shared vocabulary about schema rebuilding points it toward a different abstraction.
+
+Fusion also has a clear failure on the Click \code{BadParameter} question. BM25 ranks the main exception class first, while hybrid places it ninth after related exception classes. Semantic similarity among error types dilutes the exact identifier signal. In the HTTPX callback example, generic transport descriptions distract retrieval from calls to \code{\_event\_hooks}. Even semantic retrieval does not reliably bridge the wording gap, and a full client class containing the behavior is less convenient than the precise hook-calling method.
+
+These examples show why a useful interface must expose the actual code and source location. A relevant class may contain the answer while requiring extensive reading. An overload or abstract method may look related without implementing anything. The present metrics do not directly measure inspection effort, answer localization within a long class, or task completion by a developer.
+
+\subsection{Limits of the evidence}
+The most important limitation is judgment provenance. With 1,969 of 2,217 pairs still recorded as generated judgments, the reported metrics partly reflect agreement with an AI-assisted judge. Generated judgments may favor surface resemblance, overlook control-flow details, or assign broad classes too much relevance. The guided twenty-item audit reveals real disagreements but is too small and selected to estimate overall label accuracy. Fixing labels supports reproducibility, not validity by itself.
+
+Pooling introduces another limit. It ensures that compared top-ten results are judged and that all methods share denominators, but it does not identify every relevant chunk in the corpus. Recall remains pool-limited, and a future method may retrieve useful chunks outside the current pool. Such candidates would need new judgments and a new shared-pool evaluation. In addition, overlapping class/method chunks can receive separate credit for substantially the same evidence, potentially overstating diversity and useful coverage.
+
+The questions are synthetic and documentation-grounded rather than sampled from real searches. Only thirty test questions are available. Per-method intervals overlap, and no paired test establishes significance. The encoder is pretrained on natural-language retrieval rather than adapted to this code corpus; no comparison against a code-specialized encoder or reranker is available. Finally, there is no user study or evaluated answer-generation component. A mean nDCG near 0.55 indicates meaningful room for ranking improvement, but does not alone establish whether the tool saves time for end users.
+
+\section{Other Things We Tried}
+An earlier baseline used a homework-style BM25 implementation before the project returned to package BM25. Earlier ranking snapshots remain relevant to the original candidate pool. The final comparison consistently uses the package implementation; the project does not claim a controlled accuracy advantage from switching implementations. The transition illustrates the importance of keeping ranking configuration and pool provenance separate so that annotation work can survive a retrieval change.
+
+Three Flask pilot questions supported early pipeline checks before formal scoring. Their results were inspected during development, so they were kept outside the reported evaluation. The implemented semantic design uses overlapping windows to address the risk of truncating long source chunks. A truncation-only system was not evaluated as a separate experimental condition, so no measured gain from windowing is claimed.
+
+The optional local explanation feature showed why generation needs separate evaluation. In an inspected Flask session-cookie pilot, the model produced an invented identifier, \code{SOME\_Cookie\_URL}. Other answers could be generic or incomplete because generation saw only an excerpt. A valid source link did not guarantee a supported explanation. The final retrieval study therefore evaluates ranked code evidence and treats explanation generation as an experimental feature, without claiming validated question answering.
+
+Annotation workload also changed the evaluation process. The pool was reduced to a manageable original fifty candidates per question, followed by targeted expansion for new methods. A guided audit corrected eight of twenty selected initial grades, and later human reviews completed all added pairs. No uniform grade adjustment was extrapolated from the audit, since the selected sample did not justify such a correction.
+
+\section{What We Would Do Differently or Next}
+The first priority would be an independently human-judged test set. Two reviewers should grade a common sample or the full test pool, record decisions, measure agreement, and adjudicate disagreements. A blind setup that hides retrieval-method identity would help limit method-specific expectations. Real developer questions would improve the connection to the intended use case, while a larger set would support more stable comparisons.
+
+The next modeling experiments should use development questions to vary one factor at a time: identifier decomposition, metadata inclusion, source-window size, maximum aggregation, RRF depth, and fusion weights. A code-specialized encoder and a second-stage reranker would be useful comparisons, not assumed improvements. Paired query-level analysis would make uncertainty in method differences more informative than separate intervals alone.
+
+Chunk design should also be evaluated explicitly. Suppressing redundant class/method hits or grouping them under a single evidence region could improve result diversity. A localization metric or a small developer task study could test whether users reach the relevant implementation more quickly. Generation should remain a separate track, with checks for evidence support, citation coverage, and abstention when retrieved evidence is weak. These steps would turn an exploratory retrieval prototype into a more credible developer-facing tool.
+
+\section{Team Work Distribution}
+The following distribution summarizes recorded contributions in the Git history and annotation records; it does not imply sole authorship of every committed artifact or estimate time spent.
+
+\paragraph{Cheryl Mattam.} Cheryl's contributions covered project setup, repository manifests and source extraction, the question bank and pilots, and initial BM25/random search. She integrated annotation tooling and pool construction, semantic window embeddings, hybrid RRF, and the local search interface. Her later commits added demo checks and selected-case error analysis, extended judgment consolidation and validation, and recorded the original-label freeze and integrity safeguards. She completed 119 expanded-pool reviews as Annotator~1.
+
+\paragraph{Yuganshi Agrawal.} Yuganshi introduced the baseline evaluation tools and tests, identifier-overlap tagging, the baseline-results notebook, and test-split reporting. She completed 98 expanded-pool reviews as Annotator~2, then committed the consolidated completed judgments and final four-method metrics, coverage checks, and figures for development, test, and all questions. She also prepared the repository's verified report fact sheet and outline.
+
+Both members contributed to annotation and the evaluation workflow: the initial scoring tools were subsequently extended with consolidation and label-integrity checks before final scoring. This account is based on recorded project work; commit counts are not treated as effort percentages, and unrecorded report-writing or video roles are not inferred. Implementation assistance and the authorship of this generated draft are disclosed separately below.
+
+\section{Conclusion}
+RepoMap provides a reproducible pipeline from pinned Python source to ranked code evidence, comparing random, BM25, semantic, and hybrid retrieval on a shared graded pool. On thirty test questions, hybrid obtains the highest mean nDCG@10 and pool-limited recall, while semantic obtains the highest MRR@10. Inspected cases show both useful complementarity and failures involving exact identifiers, abstract code, and overlapping chunks. The central result is a promising retrieval comparison with explicit limitations, rather than a claim of solved code understanding. Independent relevance validation and better implementation localization are the most important next steps. Project code and run instructions are available at \url{https://github.com/cbm2001/RepoMap}.
+
+\section*{GenAI Assistance and Draft Provenance}
+Assistant support was used during implementation, annotation suggestion generation, technical explanation, and preparation of this document. Recorded human reviews and audit grades are distinguished from generated labels in the evaluation artifacts. This report's prose, synthesis, and layout were generated by an assistant from repository materials at the user's request. The course guidelines prohibit GenAI-written substantive report content, so this working draft is not compliant as a student-authored submission. It does not replace the required relevant prompt/chat-history submission. The team remains responsible for its own report writing, for understanding and validating the code, and for an accurate account of contributions and assistance.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Reproducibility and Artifact Map}\label{sec:repro}
+The checked source revision is \code{07a0d5e}. The LaTeX package includes numerical/configuration evidence, the report audit, and commit-based contribution notes, but omits corpus and model weights. Table~\ref{tab:artifacts} locates the underlying project artifacts.
+
+\begin{table}[htbp]\centering\small
+\caption{Repository artifacts underlying the report.}\label{tab:artifacts}
+\begin{tabularx}{\linewidth}{lX}\toprule
+Purpose & Relative location\\\midrule
+Source manifest & \path{config/repositories.json}\\
+Questions and retrieval settings & \path{config/evaluation_questions.json}; \path{config/retrieval.json}\\
+Extracted chunks and statistics & \path{data/chunks/}\\
+Saved rankings & \path{data/runs/four_methods.all.jsonl}\\
+Test metrics & \path{data/runs/four_methods.test.metrics.json}\\
+Development metrics & \path{data/runs/four_methods.development.metrics.json}\\
+Coverage & \path{data/runs/four_methods.coverage.json}\\
+Judgments & \path{data/annotation/consolidated.expanded_v4.jsonl}\\
+Freeze policy & \path{config/label_policy.json}\\
+Inspected cases & \path{reports/development_cases.json}\\
+Run instructions & \path{README.md}\\\bottomrule
+\end{tabularx}\end{table}
+
+The collection records the following full repository identities:
+\begin{itemize}\small
+\item Flask: \url{https://github.com/pallets/flask}; source \path{src/flask}.\\Commit: \path{d086db856be187255b8ec61ef409357393020f32}.
+\item Requests: \url{https://github.com/psf/requests}; source \path{src/requests}.\\Commit: \path{3c7baaa05ab4aa49cc819ce3a819d260de19c157}.
+\item HTTPX: \url{https://github.com/encode/httpx}; source \path{httpx}.\\Commit: \path{b5addb64f0161ff6bfe94c124ef76f6a1fba5254}.
+\item Click: \url{https://github.com/pallets/click}; source \path{src/click}.\\Commit: \path{2247b35ea1c47c727d7a06e51fa280e12a863ff6}.
+\item FastAPI: \url{https://github.com/fastapi/fastapi}; source \path{fastapi}.\\Commit: \path{79cab5bed28b24d92c185d236feb33f5783dfeb3}.
+\end{itemize}
+Use the README's baseline or Python 3.10 semantic environment. Fresh semantic search downloads the pinned model if needed and rebuilds caches. Saved rankings can be rescored directly. Use new output paths to preserve experimental artifacts.
+\end{document}

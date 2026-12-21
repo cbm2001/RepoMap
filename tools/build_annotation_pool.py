@@ -10,7 +10,7 @@ from pathlib import Path
 
 from extract import ROOT, write_jsonl
 from search import RepositorySearch
-from validate_questions import validate
+from tools.validate_questions import validate
 
 
 def digest(path):
@@ -148,7 +148,7 @@ def main():
 
     hashes = {name: digest(ROOT / name) for name in [
         'config/evaluation_questions.json', 'config/repositories.json',
-        'search.py', 'requirements.txt', 'build_annotation_pool.py'
+        'search.py', 'requirements.txt', 'tools/build_annotation_pool.py'
     ]}
     hashes['expert_configuration'] = digest(args.expert_file)
     for repository in searchers:

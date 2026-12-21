@@ -128,7 +128,7 @@ def main():
     tasks = [json.loads(line) for line in (pool / 'candidates.jsonl').read_text().splitlines()]
     assignments = {r['query_id']: r['annotator'] for r in
                    (json.loads(line) for line in (pool / 'assignments.jsonl').read_text().splitlines())}
-    review_dir = ROOT / 'data/annotation/llm_batches/source_review'
+    review_dir = ROOT / 'data/annotation/review_batches/source_review'
     sources_path, decisions_path = review_dir / 'review_sources.json', review_dir / 'model_decisions.json'
     sources = json.loads(sources_path.read_text())
     plan = json.loads(decisions_path.read_text())
@@ -183,7 +183,7 @@ def main():
     write_jsonl(output, records)
     for owner in ['1', '2']:
         assigned = [record for record in records if record['annotator'] == owner]
-        write_jsonl(ROOT / f'data/annotation/annotator_{owner}.ai_drafts.jsonl',
+        write_jsonl(ROOT / f'data/annotation/annotator_{owner}.suggested_labels.jsonl',
                     [{'grade': record['suggested_grade'], 'reason': record['reason']} for record in assigned])
     summary = {
         'machine_drafts': len(records), 'assignments': dict(Counter(r['annotator'] for r in records)),
@@ -194,7 +194,7 @@ def main():
         'limitation': 'AI drafts are provisional, source-summary-assisted judgments. They are not a human gold standard and must be reviewed before claiming human annotation or final retrieval quality.',
         'review_input_hashes': hashes,
     }
-    (ROOT / 'data/annotation/ai_draft_summary.json').write_text(json.dumps(summary, indent=2) + '\n')
+    (ROOT / 'data/annotation/label_export_summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     print('Saved 2,000 AI draft annotations: 1,000 each for Annotators 1 and 2.')
     print('All are marked awaiting human review; human journals are unchanged.')
 
