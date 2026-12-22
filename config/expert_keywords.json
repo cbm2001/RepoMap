@@ -1,0 +1,206 @@
+{
+  "question_file_sha256": "2d2b2e5e4e1911ca3977fb6df257c5f436d875cec98b746fba24f4ab4434e679",
+  "instructions": "Human experts may add search phrases or known relevant chunk IDs. Original questions stay fixed. The builder adds at most twenty NEW expert chunks per query. Empty entries mean expert review is pending, not completed.",
+  "queries": {
+    "flask-01": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-02": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-03": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-04": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-05": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-06": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-07": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-08": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-09": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "flask-10": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-01": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-02": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-03": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-04": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-05": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-06": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-07": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-08": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-09": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "requests-10": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-01": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-02": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-03": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-04": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-05": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-06": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-07": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-08": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-09": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "httpx-10": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-01": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-02": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-03": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-04": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-05": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-06": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-07": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-08": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-09": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "click-10": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-01": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-02": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-03": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-04": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-05": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-06": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-07": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-08": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-09": {
+      "search_terms": [],
+      "chunk_ids": []
+    },
+    "fastapi-10": {
+      "search_terms": [],
+      "chunk_ids": []
+    }
+  }
+}

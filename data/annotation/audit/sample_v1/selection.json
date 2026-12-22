@@ -1,0 +1,167 @@
+{
+  "seed": 42,
+  "purpose": "Small diagnostic manual audit; not a representative estimate of all draft-label accuracy.",
+  "selection": "Four items per repository; two per original numbered assignment; draft-grade strata and uncertainty where available. No retrieval ranks or scores used.",
+  "items": [
+    {
+      "position": 1,
+      "task_id": "eebb34a6a21df02261f856f1a54397d6edd8bf8fbb926340c15e4d27a8487564",
+      "original_assignment": "1",
+      "repository": "flask",
+      "selection_stratum": "low",
+      "stratum_available": true
+    },
+    {
+      "position": 2,
+      "task_id": "84e56551386394852f98e716884ff6abe194d2354e7b93eb1a83c6714908b0ba",
+      "original_assignment": "2",
+      "repository": "flask",
+      "selection_stratum": "supporting",
+      "stratum_available": true
+    },
+    {
+      "position": 3,
+      "task_id": "c943d4ccf554b421819097ff101112932fbd49c4f2d0f1cd7929500fcfb383b5",
+      "original_assignment": "1",
+      "repository": "flask",
+      "selection_stratum": "high",
+      "stratum_available": true
+    },
+    {
+      "position": 4,
+      "task_id": "131c232496e5721743c5fa71f637822942384f74aa32c3d7ae4a4a3951717abf",
+      "original_assignment": "2",
+      "repository": "flask",
+      "selection_stratum": "uncertain",
+      "stratum_available": true
+    },
+    {
+      "position": 5,
+      "task_id": "ea65fae7fafc072ae2240030d71da47dbca9e6de10ed16b2fe5df62462cec7a2",
+      "original_assignment": "1",
+      "repository": "requests",
+      "selection_stratum": "low",
+      "stratum_available": true
+    },
+    {
+      "position": 6,
+      "task_id": "7dd2366098959d9d900cb0b5525b2d04dc88c2aedb45630a8ee308e872ff6e15",
+      "original_assignment": "2",
+      "repository": "requests",
+      "selection_stratum": "supporting",
+      "stratum_available": true
+    },
+    {
+      "position": 7,
+      "task_id": "c14f0678cd9bc00d82781de909c06ffa4c7fab3a85554c7d899d0acff53fb670",
+      "original_assignment": "1",
+      "repository": "requests",
+      "selection_stratum": "high",
+      "stratum_available": true
+    },
+    {
+      "position": 8,
+      "task_id": "f9420d8e99f76446058507bb8c78ccf0b516c3d70094b8ab6f879210387ecdce",
+      "original_assignment": "2",
+      "repository": "requests",
+      "selection_stratum": "uncertain",
+      "stratum_available": true
+    },
+    {
+      "position": 9,
+      "task_id": "646e2fa9e8b18aeebf3905db60d30a542323cb0f71bbd882c3c1140fa5e524e5",
+      "original_assignment": "1",
+      "repository": "httpx",
+      "selection_stratum": "low",
+      "stratum_available": true
+    },
+    {
+      "position": 10,
+      "task_id": "6f1deb33d7b5624e76ce6b0f1002ce37c02afbcd7b342007891a87350923f8d1",
+      "original_assignment": "2",
+      "repository": "httpx",
+      "selection_stratum": "supporting",
+      "stratum_available": true
+    },
+    {
+      "position": 11,
+      "task_id": "bfd71cfb6db76a220aa31422c3c5d2fde5f30443b3ef74defdc3442a86a5af66",
+      "original_assignment": "1",
+      "repository": "httpx",
+      "selection_stratum": "high",
+      "stratum_available": true
+    },
+    {
+      "position": 12,
+      "task_id": "cdc59d452f696662333af2b394c12b89ab5911dceeb91e7ce0a018fef8a75e12",
+      "original_assignment": "2",
+      "repository": "httpx",
+      "selection_stratum": "uncertain",
+      "stratum_available": false
+    },
+    {
+      "position": 13,
+      "task_id": "0b9cc70bab9f65a73a550e5aeae643a2ca64f93b30e9996270d79249deb47d78",
+      "original_assignment": "1",
+      "repository": "click",
+      "selection_stratum": "low",
+      "stratum_available": true
+    },
+    {
+      "position": 14,
+      "task_id": "ad9a6d768b20bcd049bb19616fa4b09ccad7deffa6a7d058ee6ba8cffd40fb20",
+      "original_assignment": "2",
+      "repository": "click",
+      "selection_stratum": "supporting",
+      "stratum_available": true
+    },
+    {
+      "position": 15,
+      "task_id": "33291bec77cea833457be7dcbc3de20ba8f94305fdd54b6b80b42741d17a4546",
+      "original_assignment": "1",
+      "repository": "click",
+      "selection_stratum": "high",
+      "stratum_available": true
+    },
+    {
+      "position": 16,
+      "task_id": "65a4bc551094c6bca64790403cca9b1a7bd67034ceab947f9f33bdea4f12c7b1",
+      "original_assignment": "2",
+      "repository": "click",
+      "selection_stratum": "uncertain",
+      "stratum_available": true
+    },
+    {
+      "position": 17,
+      "task_id": "51682cb50b7fd376aa4894c15126cfebf1ca49153e767e3468f5db5f8205bc49",
+      "original_assignment": "1",
+      "repository": "fastapi",
+      "selection_stratum": "low",
+      "stratum_available": true
+    },
+    {
+      "position": 18,
+      "task_id": "6c1f307c0221987deb1a5add86ee5e5f45ab37245487955aff8a151309b7d93a",
+      "original_assignment": "2",
+      "repository": "fastapi",
+      "selection_stratum": "supporting",
+      "stratum_available": true
+    },
+    {
+      "position": 19,
+      "task_id": "6e349d2c070b30b35f16ea38ed5f3aa05c173894b85fdb032a5e5a99f7e2bd84",
+      "original_assignment": "1",
+      "repository": "fastapi",
+      "selection_stratum": "high",
+      "stratum_available": true
+    },
+    {
+      "position": 20,
+      "task_id": "3c4d634c5a5e64cab34d97f359dcd1b4cae8a52dd581b0d88905a087765e5cfd",
+      "original_assignment": "2",
+      "repository": "fastapi",
+      "selection_stratum": "uncertain",
+      "stratum_available": true
+    }
+  ]
+}

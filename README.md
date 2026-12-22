@@ -50,3 +50,29 @@ The source index ships with the project. BM25 uses rank-bm25 and NumPy. Semantic
 - `data/chunks/` holds the searchable source. Upstream licenses and notices are in [data/licenses](data/licenses).
 
 The local API exposes `GET /api/config` and `POST /api/search`. A search accepts a repository, question, method, and result count from 1 to 10.
+
+
+## Tests and evaluation
+
+The repository includes the question bank, graded relevance labels, annotation journals, saved rankings, and evaluation tools. The benchmark uses generated labels with recorded human reviews and audit corrections. The [annotation guide](docs/annotation.md) describes their provenance and the grading rubric.
+
+Install the evaluation dependencies and run the tests from the repository root:
+
+```sh
+python -m pip install -r requirements-evaluation.txt
+python -m unittest discover -s tests
+```
+
+Reproduce test metrics from the saved rankings:
+
+```sh
+python -m repomap.evaluation --runs data/runs/four_methods.all.jsonl --pool data/annotation/pools/expanded_v4 --split test --output data/runs/local.test.metrics.json --figure data/runs/local.test.metrics.png
+```
+
+The evaluator reports nDCG@10, MRR@10, and recall within the judged pool, with bootstrap confidence intervals. Use fresh output filenames to preserve the saved experiment.
+
+- `tests/` covers chunk extraction, retrieval, annotation validation, metrics, and rank fusion.
+- `tools/` contains annotation, pool preparation, and ranking-export commands. Run them as modules, such as `python -m tools.run_retrieval --help`.
+- `data/annotation/` contains labels, their recorded origins, and review journals.
+- `data/runs/` contains saved rankings and metrics.
+- `notebooks/inspect_results.ipynb` supports interactive inspection of results and labels.

@@ -1,0 +1,9 @@
+{
+  "pool_directory": "data/annotation/pools/expanded_v4",
+  "suggestions_file": "data/annotation/label_suggestions.jsonl",
+  "annotators": [
+    "1",
+    "2"
+  ],
+  "rubric_version": "0-4-v1"
+}

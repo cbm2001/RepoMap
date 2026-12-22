@@ -1,0 +1,19 @@
+{
+  "version": "original_v1",
+  "status": "fixed",
+  "frozen_on": "2026-12-02",
+  "snapshot": "data/annotation/labels/original_v1.jsonl",
+  "sha256": "ad1f55ca1dc8da1af11e2c42fb4fc6e215323bc8bab9cbf35fcaa6acd0849e55",
+  "pairs": 2000,
+  "grade_sources": {
+    "ai_generated": 1969,
+    "human_audit": 20,
+    "human_review": 11
+  },
+  "audit_items": 20,
+  "audit_corrections": 8,
+  "policy": "Freeze existing consolidated original labels including all recorded human corrections. Do not extrapolate from the diagnostic audit. Additional expanded-pool pairs remain separate.",
+  "provenance_note": "AI-generated labels are fixed for evaluation, not independently human-validated. Numbered assignments are not independent reviewers.",
+  "legacy_files": "Renamed suggestion exports retain their original records and provenance; current consolidated labels use ai_generated.",
+  "checksum_policy": "SHA-256 of UTF-8 bytes after CRLF-to-LF normalization for Git portability."
+}

@@ -94,3 +94,22 @@ class RepositorySearch:
             'candidate_policy': 'Score every repository chunk, including zero-score nonmatches; break ties by chunk ID.',
             'results': results,
         }
+
+
+def baseline_rankings(questions):
+    """Run random and BM25 retrieval, reusing each repository index."""
+    searchers = {}
+    runs = []
+    for query in questions:
+        repository = query['repository']
+        if repository not in searchers:
+            searchers[repository] = RepositorySearch(repository)
+        searcher = searchers[repository]
+        if query['commit'] != searcher.commit:
+            raise ValueError('Question and corpus commits differ.')
+        for method in ['bm25', 'random']:
+            run = searcher.search(query['question'], k=10, method=method, seed=42)
+            run['query_id'] = query['query_id']
+            run['split'] = query['split']
+            runs.append(run)
+    return runs
